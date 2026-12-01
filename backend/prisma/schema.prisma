@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  customer
+  staff
+  admin
+}
+
+enum IngredientCategory {
+  broth
+  noodle
+  meat
+  veg
+  sauce
+}
+
+enum OrderStatus {
+  pending
+  accepted
+  preparing
+  ready
+  collected
+  declined
+}
+
+enum SpiceLevel {
+  mild
+  medium
+  hot
+  extra_hot @map("extra-hot")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  phone        String
+  passwordHash String   @map("password_hash")
+  role         UserRole @default(customer)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  orders Order[]
+
+  @@map("users")
+}
+
+model Ingredient {
+  id            String             @id
+  name          String
+  category      IngredientCategory
+  price         Decimal            @db.Decimal(10, 2)
+  portionGrams  Int?               @map("portion_grams")
+  volumeMl      Int?               @map("volume_ml")
+  portionLabel  String?            @map("portion_label")
+  allergens     String[]           @default([])
+  stockQuantity Int                @default(50) @map("stock_quantity")
+  isAvailable   Boolean            @default(true) @map("is_available")
+  imageUrl      String?            @map("image_url")
+  createdAt     DateTime           @default(now()) @map("created_at")
+  updatedAt     DateTime           @updatedAt @map("updated_at")
+
+  orderItems OrderItem[]
+
+  @@index([category])
+  @@map("ingredients")
+}
+
+model Order {
+  id            Int         @id @default(autoincrement())
+  customerId    Int?        @map("customer_id")
+  customer      User?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  status        OrderStatus @default(pending)
+  spiceLevel    SpiceLevel  @default(medium) @map("spice_level")
+  cutlery       Boolean     @default(false)
+  totalPrice    Decimal     @db.Decimal(10, 2) @map("total_price")
+  pickupName    String      @map("pickup_name")
+  pickupEmail   String      @map("pickup_email")
+  pickupPhone   String      @map("pickup_phone")
+  declineReason String?     @map("decline_reason")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  items OrderItem[]
+
+  @@index([customerId])
+  @@index([status, createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id           Int        @id @default(autoincrement())
+  orderId      Int        @map("order_id")
+  order        Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  ingredientId String     @map("ingredient_id")
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  quantity     Int
+  unitPrice    Decimal    @db.Decimal(10, 2) @map("unit_price")
+
+  @@unique([orderId, ingredientId])
+  @@index([ingredientId])
+  @@map("order_items")
+}
