@@ -73,6 +73,87 @@ frontend/src/
 └── types.ts        # Shared TypeScript models & multi-bowl order payload types
 ```
 
+## Frontend Architecture
+
+```mermaid
+flowchart TB
+    subgraph Entry["Entry & Routing"]
+        Main["main.ts (Pinia + Router + auth.initialize)"]
+        App["App.vue (RouterView)"]
+        Router["router/index.ts"]
+        Main --> App
+        Main --> Router
+        Main --> AuthStore
+    end
+
+    subgraph Layout["Shared Shell"]
+        DefaultLayout["DefaultLayout.vue"]
+        AppHeader["AppHeader.vue"]
+        AppFooter["AppFooter.vue"]
+        DefaultLayout --> AppHeader
+        DefaultLayout --> AppFooter
+    end
+
+    subgraph Views["Views (Page State & Store Wiring)"]
+        HomeView["HomeView.vue (/)"]
+        LoginView["LoginView.vue (/login)"]
+        SignUpView["SignUpView.vue (/signup)"]
+        BuildBowlPage["BuildBowlPage.vue (/build, /builder)"]
+    end
+
+    subgraph Components["Presentational Components (Props Down / Emits Up)"]
+        HomeComps["HeroSection · FeatureRow · ChefQuote"]
+        AuthComps["AuthCard · LoginForm / SignUpForm · TextField · AuthSwitchPrompt"]
+        BuilderInputs["Bowl Switcher Bar · BrothPanel · IngredientGrid · SaucePanel"]
+        BuilderSummary["BuildSummary · BowlSummary · AllergySummary · TotalRow · BaseButton"]
+    end
+
+    subgraph Stores["Pinia Stores (Shared State)"]
+        AuthStore["useAuthStore (user, role, login/register/logout)"]
+        MenuStore["useMenuStore (broths, ingredients, sauces, load)"]
+        DraftStore["useOrderDraftStore (bowls[], activeBowlIndex, cutlery, computed totals/allergens, toCreateOrderPayload)"]
+    end
+
+    subgraph Data["Data & Mock API Layer (Currently Decoupled)"]
+        MenuApi["api/menuApi.ts (fetchMenu · 300ms mock)"]
+        MenuData["data/menu.ts (Cambodia local pricing)"]
+        LocalStorage["Browser localStorage (auth_user, registered_users)"]
+        FutureAPI["Future Backend API (Express + Prisma · backend branch)"]
+    end
+
+    Router --> HomeView
+    Router --> LoginView
+    Router --> SignUpView
+    Router --> BuildBowlPage
+
+    HomeView --> DefaultLayout
+    LoginView --> DefaultLayout
+    SignUpView --> DefaultLayout
+    BuildBowlPage --> DefaultLayout
+
+    HomeView --> HomeComps
+    LoginView --> AuthComps
+    SignUpView --> AuthComps
+    BuildBowlPage --> BuilderInputs
+    BuildBowlPage --> BuilderSummary
+
+    AppHeader --> AuthStore
+    LoginView --> AuthStore
+    SignUpView --> AuthStore
+    BuildBowlPage --> AuthStore
+    BuildBowlPage --> MenuStore
+    BuildBowlPage --> DraftStore
+
+    DraftStore --> MenuStore
+    MenuStore --> MenuApi
+    MenuApi --> MenuData
+    AuthStore --> LocalStorage
+
+    MenuApi -. "planned HTTP integration" .-> FutureAPI
+    AuthStore -. "planned JWT auth" .-> FutureAPI
+    DraftStore -. "planned POST /api/orders" .-> FutureAPI
+```
+
 ## Architecture Conventions
 
 - **Props down, emits up:** Presentational components in `src/components/` do not mutate shared Pinia state directly; pages in `src/views/` handle events and invoke store actions.
