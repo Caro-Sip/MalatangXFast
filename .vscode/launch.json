@@ -1,0 +1,36 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Frontend: Launch in Default Browser",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run dev -- --host 127.0.0.1",
+      "cwd": "${workspaceFolder}/frontend",
+      "serverReadyAction": {
+        "pattern": "http://127\\.0\\.0\\.1:5173/",
+        "uriFormat": "http://127.0.0.1:5173",
+        "action": "openExternally"
+      }
+    },
+    {
+      "name": "Frontend: Histoire Workbench",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run story:dev",
+      "cwd": "${workspaceFolder}/frontend",
+      "serverReadyAction": {
+        "pattern": "http://localhost:6006/",
+        "uriFormat": "http://localhost:6006",
+        "action": "openExternally"
+      }
+    },
+    {
+      "name": "Backend: API",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run dev",
+      "cwd": "${workspaceFolder}/backend"
+    }
+  ]
+}
