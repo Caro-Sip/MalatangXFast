@@ -1,8 +1,10 @@
 # ADR-0002: Backend-First Multi-Bowl Rollout with Frontend TODOs
 
-- **Status:** Accepted
+- **Status:** Accepted (Frontend multi-bowl builder implemented on `frontend-setup`)
 - **Date:** 2026-12-02
 - **Related:** [ADR-0001: Support Multiple Bowls per Pickup Order](0001-multi-bowl-orders.md)
+
+> **Update:** The frontend multi-bowl builder (`types.ts`, `orderDraftStore.ts`, `BowlSummary.vue`, `BuildSummary.vue`, `BuildBowlPage.vue`) has now been implemented on `frontend-setup` to match the `bowls[]` contract in ADR-0001, while keeping the frontend decoupled from the backend HTTP API (local `menuApi.ts` / `auth.ts` remain in place).
 
 ## Context
 

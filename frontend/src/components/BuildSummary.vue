@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import type { SpiceLevel, SummaryGroup } from '@/types'
-import { SPICE_LABELS } from '@/constants'
+import type { BowlSummaryData } from '@/types'
 import { formatPrice } from '@/utils/formatPrice'
 import BaseButton from './BaseButton.vue'
 import BowlSummary from './BowlSummary.vue'
@@ -14,34 +13,77 @@ import TotalRow from './TotalRow.vue'
 // - Replace the hardcoded `1 bowl · {{ SPICE_LABELS[spiceLevel] }} heat` meta text with dynamic bowl count (e.g. `2 bowls`) and per-bowl heat labels.
 // - Emit edit/remove/add-bowl events so customers can manage bowls directly from the summary sidebar.
 defineProps<{
-  groups: SummaryGroup[]
+  bowls: BowlSummaryData[]
+  activeBowlIndex: number
   total: number
   allergens: string[]
   customerName: string
-  spiceLevel: SpiceLevel
   cutlery: boolean
   canReview: boolean
+  canAddBowl: boolean
+  incompleteBowlNumbers: number[]
 }>()
 
-defineEmits<{ review: [] }>()
+defineEmits<{
+  review: []
+  selectBowl: [index: number]
+  removeBowl: [index: number]
+  addBowl: []
+  'update:cutlery': [value: boolean]
+}>()
 </script>
 
 <template>
-  <aside class="summary" aria-label="Your bowl">
-    <h2 class="title">Your bowl</h2>
+  <aside class="summary" aria-label="Your order">
+    <h2 class="title">{{ bowls.length === 1 ? 'Your bowl' : 'Your order' }}</h2>
     <p class="meta">
-      {{ customerName }} · 1 bowl · {{ SPICE_LABELS[spiceLevel] }} heat ·
+      {{ customerName }} · {{ bowls.length }} {{ bowls.length === 1 ? 'bowl' : 'bowls' }} ·
       {{ cutlery ? 'With cutlery' : 'No cutlery' }}
     </p>
 
-    <BowlSummary v-if="groups.length" :groups="groups" />
-    <p v-else class="empty">Choose a broth to start your bowl.</p>
+    <div class="bowls-list">
+      <BowlSummary
+        v-for="(bowl, index) in bowls"
+        :key="bowl.id"
+        :groups="bowl.groups"
+        :bowl-number="bowl.bowlNumber"
+        :label="bowl.label"
+        :spice-level="bowl.spiceLevel"
+        :subtotal="bowl.subtotal"
+        :active="index === activeBowlIndex"
+        :can-remove="bowls.length > 1"
+        @select="$emit('selectBowl', index)"
+        @remove="$emit('removeBowl', index)"
+      />
+    </div>
+
+    <button
+      type="button"
+      class="add-bowl-btn"
+      :disabled="!canAddBowl"
+      @click="$emit('addBowl')"
+    >
+      + Add another bowl
+    </button>
+
+    <label class="cutlery-toggle">
+      <input
+        type="checkbox"
+        :checked="cutlery"
+        @change="$emit('update:cutlery', ($event.target as HTMLInputElement).checked)"
+      />
+      <span>Include cutlery for this order</span>
+    </label>
 
     <hr class="divider" />
 
     <AllergySummary :allergens="allergens" />
     <TotalRow label="Due at pickup" :amount="total" />
     <p class="fine-print">Taxes included · No additional fees · No payment taken</p>
+
+    <p v-if="!canReview && incompleteBowlNumbers.length" class="incomplete-hint">
+      Choose a broth for Bowl #{{ incompleteBowlNumbers[0] }} to review your order.
+    </p>
 
     <BaseButton :disabled="!canReview" @click="$emit('review')">
       Review pickup order · {{ formatPrice(total) }}
@@ -71,10 +113,51 @@ defineEmits<{ review: [] }>()
 }
 
 .meta,
-.empty {
+.incomplete-hint {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   color: var(--color-border-strong, #767676);
+}
+
+.incomplete-hint {
+  color: var(--color-warning, #8a5a00);
+}
+
+.bowls-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.add-bowl-btn {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-primary, #c70039);
+  background: var(--color-bg, #fff);
+  border: 1px dashed var(--color-primary, #c70039);
+  border-radius: var(--radius, 0.75rem);
+  cursor: pointer;
+}
+
+.add-bowl-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-primary, #c70039), transparent 94%);
+}
+
+.add-bowl-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cutlery-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--color-text-secondary, #363636);
+  cursor: pointer;
 }
 
 .divider {
@@ -94,4 +177,3 @@ defineEmits<{ review: [] }>()
   width: 100%;
 }
 </style>
-
