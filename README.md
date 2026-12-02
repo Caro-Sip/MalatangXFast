@@ -8,6 +8,7 @@ A full-stack malatang pickup ordering application with dynamic portion pricing, 
 - [Entity-Relationship Diagram (ERD)](docs/erd.md)
 - [Backend API Contract](docs/api-contract.md)
 - [Frontend Component Tree](docs/components.md)
+- [Architecture Decision Records (ADRs)](docs/adr/0001-multi-bowl-orders.md)
 
 ---
 

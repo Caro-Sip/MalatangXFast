@@ -54,3 +54,9 @@ export interface SummaryGroup {
   subtotal: number
   lines: SummaryLine[]
 }
+
+// TODO(multi-bowl): Add multi-bowl draft and API order types matching docs/api-contract.md
+// and docs/adr/0001-multi-bowl-orders.md:
+// - BowlDraft (id/bowlNumber, optional label, selectedBrothId, spiceLevel, ingredientQuantities, sauceQuantities)
+// - CreateOrderPayload ({ cutlery, bowls: Array<{ label?, spiceLevel, items }> })
+// - OrderBowl & Order response interfaces (bowlNumber, label, spiceLevel, subtotalPrice, per-bowl & order-level allergens, bowlCount)

@@ -6,6 +6,16 @@ import { useMenuStore } from './menuStore'
 
 const toCents = (n: number) => Math.round(n * 100) / 100
 
+// TODO(multi-bowl): Refactor this store from a single bowl draft to a multi-bowl order draft.
+// See docs/adr/0001-multi-bowl-orders.md and docs/adr/0002-backend-first-rollout-with-frontend-todos.md.
+// Planned changes:
+// 1. Replace single-bowl refs (selectedBrothId, selectedSpice, ingredientQuantities, sauceQuantities)
+//    with `bowls: Ref<BowlDraft[]>` (1..10 bowls) and `activeBowlIndex: Ref<number>`.
+// 2. Keep `cutlery` at the order level.
+// 3. Add actions: addBowl(), duplicateBowl(index), removeBowl(index), selectBowl(index), setBowlLabel(index, label).
+// 4. Derive per-bowl groups/subtotals/allergens as well as order-level total, bowlCount, and union allergens.
+// 5. Update `canReview` to require at least 1 bowl and every bowl having an available broth selected.
+// 6. Add a payload serializer for POST /api/orders -> { cutlery, bowls: [{ label?, spiceLevel, items }] }.
 export const useOrderDraftStore = defineStore('orderDraft', () => {
   const menu = useMenuStore()
 

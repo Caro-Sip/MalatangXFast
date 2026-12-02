@@ -1,4 +1,4 @@
-import type { Ingredient, Order, OrderItem, SpiceLevel, User } from '@prisma/client'
+import type { Ingredient, Order, OrderBowl, OrderBowlItem, SpiceLevel, User } from '@prisma/client'
 
 export type ApiSpiceLevel = 'mild' | 'medium' | 'hot' | 'extra-hot'
 
@@ -37,17 +37,21 @@ export function serializeIngredient(item: Ingredient) {
   }
 }
 
-export type OrderWithItems = Order & {
-  items: Array<OrderItem & { ingredient: Ingredient }>
+export type OrderBowlWithItems = OrderBowl & {
+  items: Array<OrderBowlItem & { ingredient: Ingredient }>
 }
 
-export function serializeOrder(order: OrderWithItems) {
-  const allergenSet = new Set<string>()
-  const items = order.items.map((item) => {
-    item.ingredient.allergens.forEach((a) => allergenSet.add(a))
+export type OrderWithBowls = Order & {
+  bowls: OrderBowlWithItems[]
+}
+
+export function serializeOrderBowl(bowl: OrderBowlWithItems) {
+  const bowlAllergens = new Set<string>()
+  const items = bowl.items.map((item) => {
+    item.ingredient.allergens.forEach((a) => bowlAllergens.add(a))
     return {
       id: item.id,
-      orderId: item.orderId,
+      bowlId: item.bowlId,
       ingredientId: item.ingredientId,
       name: item.ingredient.name,
       category: item.ingredient.category,
@@ -57,18 +61,38 @@ export function serializeOrder(order: OrderWithItems) {
   })
 
   return {
+    id: bowl.id,
+    orderId: bowl.orderId,
+    bowlNumber: bowl.bowlNumber,
+    label: bowl.label ?? undefined,
+    spiceLevel: toApiSpiceLevel(bowl.spiceLevel),
+    subtotalPrice: Number(bowl.subtotalPrice),
+    allergens: [...bowlAllergens].sort(),
+    items,
+  }
+}
+
+export function serializeOrder(order: OrderWithBowls) {
+  const orderAllergens = new Set<string>()
+  const bowls = order.bowls.map((bowl) => {
+    const serialized = serializeOrderBowl(bowl)
+    serialized.allergens.forEach((a) => orderAllergens.add(a))
+    return serialized
+  })
+
+  return {
     id: order.id,
     customerId: order.customerId,
     status: order.status,
-    spiceLevel: toApiSpiceLevel(order.spiceLevel),
     cutlery: order.cutlery,
     totalPrice: Number(order.totalPrice),
+    bowlCount: bowls.length,
     pickupName: order.pickupName,
     pickupEmail: order.pickupEmail,
     pickupPhone: order.pickupPhone,
     declineReason: order.declineReason ?? undefined,
-    allergens: [...allergenSet].sort(),
-    items,
+    allergens: [...orderAllergens].sort(),
+    bowls,
     createdAt: order.createdAt.toISOString(),
     updatedAt: order.updatedAt.toISOString(),
   }

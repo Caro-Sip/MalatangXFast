@@ -17,41 +17,69 @@ const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
 }
 
 const orderInclude = {
-  items: {
-    include: { ingredient: true },
-    orderBy: { id: 'asc' as const },
+  bowls: {
+    orderBy: { bowlNumber: 'asc' as const },
+    include: {
+      items: {
+        include: { ingredient: true },
+        orderBy: { id: 'asc' as const },
+      },
+    },
   },
 }
 
-export interface CreateOrderItemInput {
+export interface CreateOrderBowlItemInput {
   ingredientId: string
   quantity: number
 }
 
-export interface CreateOrderInput {
+export interface CreateOrderBowlInput {
+  label?: string
   spiceLevel: ApiSpiceLevel
+  items: CreateOrderBowlItemInput[]
+}
+
+export interface CreateOrderInput {
   cutlery: boolean
-  items: CreateOrderItemInput[]
+  bowls: CreateOrderBowlInput[]
 }
 
 const toCents = (n: number) => Math.round(n * 100) / 100
 
 /**
- * Creates a pickup order and its OrderItem rows atomically inside a Prisma transaction.
+ * Creates a pickup order with one or more OrderBowl rows (and their OrderBowlItem rows)
+ * atomically inside a Prisma transaction.
  * Validates:
+ * - At least one bowl is provided
  * - Customer exists and has no existing pending order (409 order_already_pending)
- * - Every ingredient exists, exactly one broth is chosen (quantity 1), and all are available (409 ingredient_unavailable)
- * - Server recomputes totalPrice from current Ingredient prices and snapshots unitPrice per OrderItem
+ * - Every ingredient exists and is available (409 ingredient_unavailable)
+ * - Every bowl has exactly one broth (quantity 1) (400 broth_required)
+ * - Server recomputes each bowl's subtotalPrice and the order's totalPrice from current Ingredient prices
+ *   and snapshots unitPrice per OrderBowlItem
  */
 export async function createOrder(customerId: number, input: CreateOrderInput) {
-  // Combine duplicate ingredientIds if sent
-  const quantityById = new Map<string, number>()
-  for (const item of input.items) {
-    const prev = quantityById.get(item.ingredientId) ?? 0
-    quantityById.set(item.ingredientId, prev + item.quantity)
+  if (input.bowls.length === 0) {
+    throw new AppError(400, 'bowls_required', 'At least one bowl is required per order.')
   }
 
-  const ingredientIds = [...quantityById.keys()]
+  // Combine duplicate ingredientIds within each bowl and collect all referenced ingredientIds
+  const allIngredientIdsSet = new Set<string>()
+  const normalizedBowls = input.bowls.map((bowl, index) => {
+    const quantityById = new Map<string, number>()
+    for (const item of bowl.items) {
+      const prev = quantityById.get(item.ingredientId) ?? 0
+      quantityById.set(item.ingredientId, prev + item.quantity)
+      allIngredientIdsSet.add(item.ingredientId)
+    }
+    return {
+      bowlNumber: index + 1,
+      label: bowl.label?.trim() || null,
+      spiceLevel: bowl.spiceLevel,
+      quantityById,
+    }
+  })
+
+  const allIngredientIds = [...allIngredientIdsSet]
 
   const createdOrder = await prisma.$transaction(async (tx) => {
     const customer = await tx.user.findUnique({ where: { id: customerId } })
@@ -73,12 +101,12 @@ export async function createOrder(customerId: number, input: CreateOrderInput) {
     }
 
     const dbIngredients = await tx.ingredient.findMany({
-      where: { id: { in: ingredientIds } },
+      where: { id: { in: allIngredientIds } },
     })
 
-    if (dbIngredients.length !== ingredientIds.length) {
+    if (dbIngredients.length !== allIngredientIds.length) {
       const foundIds = new Set(dbIngredients.map((i) => i.id))
-      const missing = ingredientIds.filter((id) => !foundIds.has(id))
+      const missing = allIngredientIds.filter((id) => !foundIds.has(id))
       throw new AppError(400, 'invalid_ingredient', `Unknown ingredient(s): ${missing.join(', ')}`)
     }
 
@@ -87,25 +115,52 @@ export async function createOrder(customerId: number, input: CreateOrderInput) {
       throw new AppError(
         409,
         'ingredient_unavailable',
-        `${unavailable.name} is no longer available. Go back and change your bowl.`,
+        `${unavailable.name} is no longer available. Go back and change your order.`,
         { ingredientId: unavailable.id, ingredientName: unavailable.name },
       )
     }
 
-    const broths = dbIngredients.filter((i) => i.category === 'broth')
-    if (broths.length !== 1 || (quantityById.get(broths[0]!.id) ?? 0) !== 1) {
-      throw new AppError(400, 'broth_required', 'Exactly one broth (quantity 1) is required per bowl.')
-    }
+    const ingredientById = new Map(dbIngredients.map((i) => [i.id, i]))
 
     let totalPrice = 0
-    const orderItemsData = dbIngredients.map((ing) => {
-      const quantity = quantityById.get(ing.id)!
-      const unitPrice = Number(ing.price)
-      totalPrice = toCents(totalPrice + unitPrice * quantity)
+    const bowlsCreateData = normalizedBowls.map((bowl) => {
+      const bowlIngredientIds = [...bowl.quantityById.keys()]
+      const broths = bowlIngredientIds
+        .map((id) => ingredientById.get(id)!)
+        .filter((ing) => ing.category === 'broth')
+
+      if (broths.length !== 1 || (bowl.quantityById.get(broths[0]!.id) ?? 0) !== 1) {
+        throw new AppError(
+          400,
+          'broth_required',
+          `Bowl #${bowl.bowlNumber} must include exactly one broth (quantity 1).`,
+          { bowlNumber: bowl.bowlNumber },
+        )
+      }
+
+      let subtotalPrice = 0
+      const itemsData = bowlIngredientIds.map((id) => {
+        const ing = ingredientById.get(id)!
+        const quantity = bowl.quantityById.get(id)!
+        const unitPrice = Number(ing.price)
+        subtotalPrice = toCents(subtotalPrice + unitPrice * quantity)
+        return {
+          ingredientId: ing.id,
+          quantity,
+          unitPrice,
+        }
+      })
+
+      totalPrice = toCents(totalPrice + subtotalPrice)
+
       return {
-        ingredientId: ing.id,
-        quantity,
-        unitPrice,
+        bowlNumber: bowl.bowlNumber,
+        label: bowl.label,
+        spiceLevel: toPrismaSpiceLevel(bowl.spiceLevel),
+        subtotalPrice,
+        items: {
+          create: itemsData,
+        },
       }
     })
 
@@ -113,14 +168,13 @@ export async function createOrder(customerId: number, input: CreateOrderInput) {
       data: {
         customerId: customer.id,
         status: 'pending',
-        spiceLevel: toPrismaSpiceLevel(input.spiceLevel),
         cutlery: input.cutlery,
         totalPrice,
         pickupName: customer.name,
         pickupEmail: customer.email,
         pickupPhone: customer.phone,
-        items: {
-          create: orderItemsData,
+        bowls: {
+          create: bowlsCreateData,
         },
       },
       include: orderInclude,

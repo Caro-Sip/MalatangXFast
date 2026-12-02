@@ -22,9 +22,9 @@ const statusSchema = z.enum([
   'declined',
 ])
 
-const createOrderSchema = z.object({
+const createOrderBowlSchema = z.object({
+  label: z.string().trim().min(1).max(60).optional(),
   spiceLevel: z.enum(['mild', 'medium', 'hot', 'extra-hot']).default('medium'),
-  cutlery: z.boolean().default(false),
   items: z
     .array(
       z.object({
@@ -32,7 +32,15 @@ const createOrderSchema = z.object({
         quantity: z.number().int().min(1).max(5),
       }),
     )
-    .min(1, 'At least one item (broth) is required'),
+    .min(1, 'At least one item (broth) is required per bowl'),
+})
+
+const createOrderSchema = z.object({
+  cutlery: z.boolean().default(false),
+  bowls: z
+    .array(createOrderBowlSchema)
+    .min(1, 'At least one bowl is required')
+    .max(10, 'Maximum 10 bowls per order'),
 })
 
 const updateStatusSchema = z.object({

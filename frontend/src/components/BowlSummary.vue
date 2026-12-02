@@ -2,6 +2,9 @@
 import type { SummaryGroup } from '@/types'
 import { formatPrice } from '@/utils/formatPrice'
 
+// TODO(multi-bowl): Support rendering a bowl header (Bowl #N, optional label, spiceLevel, subtotal)
+// and optional per-bowl allergen badge / edit & remove controls when used inside a multi-bowl order summary.
+// See docs/adr/0001-multi-bowl-orders.md.
 defineProps<{ groups: SummaryGroup[] }>()
 </script>
 

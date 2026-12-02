@@ -47,14 +47,86 @@ Error responses follow the shape:
 
 ## Orders (`/api/orders`)
 
+> Supports **multiple bowls per order** (1–10 bowls). See [ADR-0001](adr/0001-multi-bowl-orders.md).
+
 | Method | Path | Auth | Description | Status Codes |
 | --- | --- | --- | --- | --- |
-| `POST` | `/api/orders` | `customer` | Place a pickup order inside a DB transaction (validates broth, availability, no existing pending order, computes total server-side) | `201`, `400`, `401`, `403`, `409` (`ingredient_unavailable`, `order_already_pending`) |
-| `GET` | `/api/orders/latest` | `customer` | Get the current customer's most recent order | `200`, `401`, `403`, `404` |
-| `GET` | `/api/orders/:id` | `customer` (own), `staff`, `admin` | Get order details with items & allergens | `200`, `401`, `403`, `404` |
+| `POST` | `/api/orders` | `customer` | Place a multi-bowl pickup order inside a DB transaction (validates 1–10 bowls, 1 broth per bowl, availability, no existing pending order, computes bowl subtotals & order total server-side) | `201`, `400` (`broth_required`, `invalid_ingredient`, `bowls_required`), `401`, `403`, `409` (`ingredient_unavailable`, `order_already_pending`) |
+| `GET` | `/api/orders/latest` | `customer` | Get the current customer's most recent order (with `bowls` & per-bowl/order `allergens`) | `200`, `401`, `403`, `404` |
+| `GET` | `/api/orders/:id` | `customer` (own), `staff`, `admin` | Get order details with `bowls`, per-bowl `items`, and `allergens` | `200`, `401`, `403`, `404` |
 | `GET` | `/api/orders` | `staff`, `admin` | List orders for the kitchen queue (optional `?status=`, `?search=`, ordered oldest first) | `200`, `401`, `403` |
 | `PATCH` | `/api/orders/:id/status` | `staff`, `admin` | Advance order status (`pending` → `accepted` → `preparing` → `ready` → `collected`) | `200`, `400`, `401`, `403`, `404`, `409` (`invalid_status_transition`) |
 | `POST` | `/api/orders/:id/decline` | `staff`, `admin` | Decline a `pending` order with required `reason` | `200`, `400`, `401`, `403`, `404`, `409` (`invalid_status_transition`) |
+
+### `POST /api/orders` Request Body
+
+```json
+{
+  "cutlery": true,
+  "bowls": [
+    {
+      "label": "Sokha's spicy bowl",
+      "spiceLevel": "hot",
+      "items": [
+        { "ingredientId": "mala", "quantity": 1 },
+        { "ingredientId": "chicken", "quantity": 1 },
+        { "ingredientId": "bok-choy", "quantity": 2 }
+      ]
+    },
+    {
+      "label": "Friend's mild bowl",
+      "spiceLevel": "mild",
+      "items": [
+        { "ingredientId": "tomato", "quantity": 1 },
+        { "ingredientId": "glass-noodles", "quantity": 1 }
+      ]
+    }
+  ]
+}
+```
+
+### Order Response Shape
+
+```json
+{
+  "order": {
+    "id": 1,
+    "customerId": 3,
+    "status": "pending",
+    "cutlery": true,
+    "totalPrice": 4.5,
+    "bowlCount": 2,
+    "pickupName": "Sokha Chan",
+    "pickupEmail": "sokha@example.com",
+    "pickupPhone": "012-345-678",
+    "allergens": ["soy", "wheat"],
+    "bowls": [
+      {
+        "id": 1,
+        "orderId": 1,
+        "bowlNumber": 1,
+        "label": "Sokha's spicy bowl",
+        "spiceLevel": "hot",
+        "subtotalPrice": 2.75,
+        "allergens": ["soy", "wheat"],
+        "items": [
+          {
+            "id": 1,
+            "bowlId": 1,
+            "ingredientId": "mala",
+            "name": "Mala",
+            "category": "broth",
+            "quantity": 1,
+            "unitPrice": 1.25
+          }
+        ]
+      }
+    ],
+    "createdAt": "2026-12-02T12:00:00.000Z",
+    "updatedAt": "2026-12-02T12:00:00.000Z"
+  }
+}
+```
 
 ### Order Status Transitions
 

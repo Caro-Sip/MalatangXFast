@@ -67,7 +67,7 @@ model Ingredient {
   createdAt     DateTime           @default(now()) @map("created_at")
   updatedAt     DateTime           @updatedAt @map("updated_at")
 
-  orderItems OrderItem[]
+  bowlItems OrderBowlItem[]
 
   @@index([category])
   @@map("ingredients")
@@ -78,7 +78,6 @@ model Order {
   customerId    Int?        @map("customer_id")
   customer      User?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
   status        OrderStatus @default(pending)
-  spiceLevel    SpiceLevel  @default(medium) @map("spice_level")
   cutlery       Boolean     @default(false)
   totalPrice    Decimal     @db.Decimal(10, 2) @map("total_price")
   pickupName    String      @map("pickup_name")
@@ -88,23 +87,39 @@ model Order {
   createdAt     DateTime    @default(now()) @map("created_at")
   updatedAt     DateTime    @updatedAt @map("updated_at")
 
-  items OrderItem[]
+  bowls OrderBowl[]
 
   @@index([customerId])
   @@index([status, createdAt])
   @@map("orders")
 }
 
-model OrderItem {
+model OrderBowl {
+  id            Int        @id @default(autoincrement())
+  orderId       Int        @map("order_id")
+  order         Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  bowlNumber    Int        @map("bowl_number")
+  label         String?
+  spiceLevel    SpiceLevel @default(medium) @map("spice_level")
+  subtotalPrice Decimal    @db.Decimal(10, 2) @map("subtotal_price")
+
+  items OrderBowlItem[]
+
+  @@unique([orderId, bowlNumber])
+  @@index([orderId])
+  @@map("order_bowls")
+}
+
+model OrderBowlItem {
   id           Int        @id @default(autoincrement())
-  orderId      Int        @map("order_id")
-  order        Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  bowlId       Int        @map("bowl_id")
+  bowl         OrderBowl  @relation(fields: [bowlId], references: [id], onDelete: Cascade)
   ingredientId String     @map("ingredient_id")
   ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
   quantity     Int
   unitPrice    Decimal    @db.Decimal(10, 2) @map("unit_price")
 
-  @@unique([orderId, ingredientId])
+  @@unique([bowlId, ingredientId])
   @@index([ingredientId])
-  @@map("order_items")
+  @@map("order_bowl_items")
 }

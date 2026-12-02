@@ -113,47 +113,82 @@ async function main() {
     const sokha = usersByEmail['sokha@example.com']!
     const dara = usersByEmail['dara@example.com']!
 
-    // Order 1: Preparing bowl for Sokha (Mala 1.25 + Chicken 1.00 + Wheat noodles 0.50 + Bok choy 0.25 + Sesame 0.15 = 3.15)
+    // Order 1: Preparing multi-bowl order for Sokha
+    // Bowl 1 (Sokha): Mala 1.25 + Chicken 1.00 + Wheat noodles 0.50 + Bok choy 0.25 + Sesame 0.15 = 3.15
+    // Bowl 2 (Friend): Tomato 1.25 + Glass noodles 0.50 + Tofu 0.40 + Corn 0.30 + Garlic 0.00 = 2.45
+    // Order total = 5.60
     await prisma.order.create({
       data: {
         customerId: sokha.id,
         status: OrderStatus.preparing,
-        spiceLevel: SpiceLevel.hot,
         cutlery: true,
-        totalPrice: 3.15,
+        totalPrice: 5.6,
         pickupName: sokha.name,
         pickupEmail: sokha.email,
         pickupPhone: sokha.phone,
-        items: {
+        bowls: {
           create: [
-            { ingredientId: 'mala', quantity: 1, unitPrice: 1.25 },
-            { ingredientId: 'chicken', quantity: 1, unitPrice: 1.0 },
-            { ingredientId: 'wheat-noodles', quantity: 1, unitPrice: 0.5 },
-            { ingredientId: 'bok-choy', quantity: 1, unitPrice: 0.25 },
-            { ingredientId: 'sesame', quantity: 1, unitPrice: 0.15 },
+            {
+              bowlNumber: 1,
+              label: "Sokha's spicy bowl",
+              spiceLevel: SpiceLevel.hot,
+              subtotalPrice: 3.15,
+              items: {
+                create: [
+                  { ingredientId: 'mala', quantity: 1, unitPrice: 1.25 },
+                  { ingredientId: 'chicken', quantity: 1, unitPrice: 1.0 },
+                  { ingredientId: 'wheat-noodles', quantity: 1, unitPrice: 0.5 },
+                  { ingredientId: 'bok-choy', quantity: 1, unitPrice: 0.25 },
+                  { ingredientId: 'sesame', quantity: 1, unitPrice: 0.15 },
+                ],
+              },
+            },
+            {
+              bowlNumber: 2,
+              label: "Friend's tomato bowl",
+              spiceLevel: SpiceLevel.mild,
+              subtotalPrice: 2.45,
+              items: {
+                create: [
+                  { ingredientId: 'tomato', quantity: 1, unitPrice: 1.25 },
+                  { ingredientId: 'glass-noodles', quantity: 1, unitPrice: 0.5 },
+                  { ingredientId: 'tofu', quantity: 1, unitPrice: 0.4 },
+                  { ingredientId: 'corn', quantity: 1, unitPrice: 0.3 },
+                  { ingredientId: 'garlic', quantity: 1, unitPrice: 0.0 },
+                ],
+              },
+            },
           ],
         },
       },
     })
 
-    // Order 2: Pending bowl for Dara (Tomato 1.25 + Glass noodles 0.50 + Fish balls 2x0.60 + Mushrooms 0.40 + Chili oil 0.10 = 3.45)
+    // Order 2: Pending single-bowl order for Dara (Tomato 1.25 + Glass noodles 0.50 + Fish balls 2x0.60 + Mushrooms 0.40 + Chili oil 0.10 = 3.45)
     await prisma.order.create({
       data: {
         customerId: dara.id,
         status: OrderStatus.pending,
-        spiceLevel: SpiceLevel.mild,
         cutlery: false,
         totalPrice: 3.45,
         pickupName: dara.name,
         pickupEmail: dara.email,
         pickupPhone: dara.phone,
-        items: {
+        bowls: {
           create: [
-            { ingredientId: 'tomato', quantity: 1, unitPrice: 1.25 },
-            { ingredientId: 'glass-noodles', quantity: 1, unitPrice: 0.5 },
-            { ingredientId: 'fish-balls', quantity: 2, unitPrice: 0.6 },
-            { ingredientId: 'mushrooms', quantity: 1, unitPrice: 0.4 },
-            { ingredientId: 'chili-oil', quantity: 1, unitPrice: 0.1 },
+            {
+              bowlNumber: 1,
+              spiceLevel: SpiceLevel.mild,
+              subtotalPrice: 3.45,
+              items: {
+                create: [
+                  { ingredientId: 'tomato', quantity: 1, unitPrice: 1.25 },
+                  { ingredientId: 'glass-noodles', quantity: 1, unitPrice: 0.5 },
+                  { ingredientId: 'fish-balls', quantity: 2, unitPrice: 0.6 },
+                  { ingredientId: 'mushrooms', quantity: 1, unitPrice: 0.4 },
+                  { ingredientId: 'chili-oil', quantity: 1, unitPrice: 0.1 },
+                ],
+              },
+            },
           ],
         },
       },
@@ -164,17 +199,25 @@ async function main() {
       data: {
         customerId: sokha.id,
         status: OrderStatus.declined,
-        spiceLevel: SpiceLevel.medium,
         cutlery: true,
         totalPrice: 2.5,
         pickupName: sokha.name,
         pickupEmail: sokha.email,
         pickupPhone: sokha.phone,
         declineReason: 'Beef sold out right before prep.',
-        items: {
+        bowls: {
           create: [
-            { ingredientId: 'mala', quantity: 1, unitPrice: 1.25 },
-            { ingredientId: 'beef', quantity: 1, unitPrice: 1.25 },
+            {
+              bowlNumber: 1,
+              spiceLevel: SpiceLevel.medium,
+              subtotalPrice: 2.5,
+              items: {
+                create: [
+                  { ingredientId: 'mala', quantity: 1, unitPrice: 1.25 },
+                  { ingredientId: 'beef', quantity: 1, unitPrice: 1.25 },
+                ],
+              },
+            },
           ],
         },
       },

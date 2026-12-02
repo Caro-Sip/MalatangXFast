@@ -25,6 +25,12 @@ onMounted(() => {
   menu.load()
 })
 
+// TODO(multi-bowl): Support building multiple bowls (1..10) in one pickup order.
+// See docs/adr/0001-multi-bowl-orders.md and docs/adr/0002-backend-first-rollout-with-frontend-todos.md.
+// Planned UI changes:
+// - Add a bowl switcher / tabs or "Add another bowl" flow so customers can switch between, label, duplicate, or remove bowls.
+// - Bind BrothPanel, IngredientGrid, and SaucePanel to the currently active bowl in useOrderDraftStore().
+// - Pass all drafted bowls (plus activeBowlIndex and bowlCount) into BuildSummary.
 function review() {
   if (!draft.canReview) return
   router.push('/review')

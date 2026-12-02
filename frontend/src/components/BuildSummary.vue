@@ -7,6 +7,12 @@ import BowlSummary from './BowlSummary.vue'
 import AllergySummary from './AllergySummary.vue'
 import TotalRow from './TotalRow.vue'
 
+// TODO(multi-bowl): Update props and template to summarize multiple bowls per order.
+// See docs/adr/0001-multi-bowl-orders.md and docs/api-contract.md.
+// Planned changes:
+// - Replace single `groups` + `spiceLevel` props with a `bowls` list (each with bowlNumber, optional label, spiceLevel, subtotal, groups, allergens).
+// - Replace the hardcoded `1 bowl · {{ SPICE_LABELS[spiceLevel] }} heat` meta text with dynamic bowl count (e.g. `2 bowls`) and per-bowl heat labels.
+// - Emit edit/remove/add-bowl events so customers can manage bowls directly from the summary sidebar.
 defineProps<{
   groups: SummaryGroup[]
   total: number
