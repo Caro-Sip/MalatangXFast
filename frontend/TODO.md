@@ -10,7 +10,7 @@ Actionable checklist for the remaining screens defined in [docs/components.md](.
 | 2 | Sign Up | `/signup` | [SignUpView.vue](src/views/SignUpView.vue) | Done |
 | 3 | Log In | `/login` | [LoginView.vue](src/views/LoginView.vue) | Done |
 | 4 | Build Your Bowls | `/build` (`/builder` redirects) | [BuildBowlPage.vue](src/views/BuildBowlPage.vue) | Done (multi-bowl) |
-| 5 | Review Pickup Order | `/review` | `ReviewOrderPage.vue` | **Missing** |
+| 5 | Review Pickup Order | `/review` | [ReviewOrderPage.vue](src/views/ReviewOrderPage.vue) | Done (mocked submit) |
 | 6 | Order Status (incl. Declined) | `/orders/:id` | `OrderStatusPage.vue` | **Missing** |
 | 7 | Staff Order Queue | `/staff/orders` | `StaffQueuePage.vue` | **Missing** |
 | 8 | Admin Inventory | `/admin/inventory` | `AdminInventoryPage.vue` | **Missing** |
@@ -25,9 +25,9 @@ Actionable checklist for the remaining screens defined in [docs/components.md](.
 
 ### Shared UI Components (`src/components/`)
 - [ ] `StatusBadge.vue` (`status` / `label` + `tone`)
-- [ ] `OrderProgress.vue` (`steps: string[]`, `currentStep: number`)
-- [ ] `BackLink.vue` (`to`, `label`)
-- [ ] `PickupInfoCard.vue` (`locationName`, `address`, `note`)
+- [x] `OrderProgress.vue` (`steps: string[]`, `currentStep: number`)
+- [x] `BackLink.vue` (`to`, `label`)
+- [x] `PickupInfoCard.vue` (`locationName`, `address`, `note`)
 - [ ] `TabBar.vue` (`tabs: { key, label, count? }[]`, `modelValue`, `update:modelValue`)
 - [ ] `SearchField.vue` (`modelValue`, `placeholder`, `update:modelValue`)
 - [ ] `ConfirmDialog.vue` (`open`, `title`, `message`, `confirmLabel`, `loading`, `confirm`, `cancel`)
@@ -36,7 +36,7 @@ Actionable checklist for the remaining screens defined in [docs/components.md](.
 - [ ] `UserMenu.vue` (`user`, `items`, `logout` in `AppHeader`)
 
 ### Pinia Stores & Helpers (`src/stores/`, `src/utils/`)
-- [ ] `ordersStore` (`src/stores/ordersStore.ts`): `ordersById`, `latestOrderId`, `fetchOrder(id)`, `fetchLatest()`, `submit(payload: CreateOrderPayload)`
+- [x] `ordersStore` (`src/stores/ordersStore.ts`): `ordersById`, `latestOrderId`, `fetchOrder(id)`, `fetchLatest()`, `submit(payload: CreateOrderPayload)` *(currently mocked in memory)*
 - [ ] `staffOrdersStore` (`src/stores/staffOrdersStore.ts`): `orders`, `lastUpdatedAt`, `isRefreshing`, `refreshError`, `busyIds`, `newOrderIds`, `fetch()`, `startPolling()`, `stopPolling()`, `updateStatus(orderId, nextStatus)`, `decline(orderId, reason)`
 - [ ] `usersStore` (`src/stores/usersStore.ts`): `users`, `isLoading`, `fetch()`, `create()`, `update()`, `remove()`
 - [ ] Extend `orderDraftStore` (`src/stores/orderDraftStore.ts`) with `restoreFromOrder(order: Order)` to repopulate **all bowls** (`label`, `selectedBrothId`, `spiceLevel`, `ingredientQuantities`, `sauceQuantities`, and `cutlery`) when editing a declined order
@@ -61,19 +61,19 @@ Actionable checklist for the remaining screens defined in [docs/components.md](.
 - [ ] Unit test covering all 3 error kinds and primary CTA navigation
 
 ### 2. Review Pickup Order (`src/views/ReviewOrderPage.vue` — `/review`)
-- [ ] Guard on mount / route enter: redirect to `/build` if `!draft.canReview` (empty or any bowl missing an available broth)
-- [ ] Build subcomponents: `PickupDetailsCard`, `ContactField`, `AllergyNotice`, `OrderSummaryCard`, `SubmitNote`
-- [ ] Display read-only pickup contact fields (`name`, `email`, `phone`) from `authStore.user` plus order-level `cutlery` toggle
-- [ ] Render **all bowls** in `OrderSummaryCard` using `BowlSummary` (bowl number, optional label, spice level, subtotal, items) + order `TotalRow`
-- [ ] Implement `BackLink` ("Back to bowls" -> `/build`) and `OrderProgress` (`Review -> Submit -> Staff acceptance`)
-- [ ] Submit using `ordersStore.submit(draft.toCreateOrderPayload())` with a 15-second timeout and spinner/disabled button
-- [ ] On success: `draft.reset()` and `router.replace('/orders/' + order.id)`
-- [ ] On failure: keep draft intact and render exact `InlineAlert` banners:
+- [x] Guard on mount / route enter: redirect to `/build` if `!draft.canReview` (empty or any bowl missing an available broth)
+- [x] Build subcomponents: `PickupDetailsCard`, `ContactField`, `AllergyNotice`, `OrderSummaryCard`
+- [x] Display read-only pickup contact fields (`name`, `email`, `phone`) from `authStore.user` plus order-level `cutlery` toggle
+- [x] Render **all bowls** in `OrderSummaryCard` using `BowlSummary` (bowl number, optional label, spice level, subtotal, items) + order `TotalRow`
+- [x] Implement `BackLink` ("Back to bowls" -> `/build`) and `OrderProgress` (`Review -> Submit -> Staff acceptance`)
+- [x] Submit using `ordersStore.submit(draft.toCreateOrderPayload())` with a 15-second timeout and spinner/disabled button
+- [x] On success: `draft.reset()` and `router.replace('/orders/' + order.id)` (falls back to inline confirmation until `OrderStatusPage` is registered)
+- [x] On failure: keep draft intact and render exact `InlineAlert` banners:
   - `409 ingredient_unavailable`: `"{name} is no longer available. Go back and change your order."` (link to `/build`)
   - `409 order_already_pending`: `"You already have an order waiting for staff."` (link to current order)
   - Other `4xx`: `"Check your bowls and try again."`
   - Timeout / network / `5xx`: `"We couldn't confirm your order. Check your current order before trying again."` (link to current order)
-- [ ] Unit tests for empty-draft redirect, multi-bowl summary rendering, submit success, and all 4 error states
+- [x] Unit tests for empty-draft redirect, multi-bowl summary rendering, submit success, and all 4 error states
 
 ### 3. Order Status (`src/views/OrderStatusPage.vue` — `/orders/:id`)
 - [ ] Build subcomponents: `StatusPanel`, `NoticeBox`, `OrderReceiptCard`
