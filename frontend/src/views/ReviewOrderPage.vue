@@ -38,6 +38,7 @@ const pickupContact = computed(() => ({
   name: auth.user?.name ?? 'Guest customer',
   email: auth.user?.email ?? 'guest@example.com',
   phone: auth.user?.phone ?? 'No phone on file',
+  customerId: typeof auth.user?.id === 'number' ? auth.user.id : null,
 }))
 
 onMounted(() => {

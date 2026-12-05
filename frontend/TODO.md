@@ -11,11 +11,11 @@ Actionable checklist for the remaining screens defined in [docs/components.md](.
 | 3 | Log In | `/login` | [LoginView.vue](src/views/LoginView.vue) | Done |
 | 4 | Build Your Bowls | `/build` (`/builder` redirects) | [BuildBowlPage.vue](src/views/BuildBowlPage.vue) | Done (multi-bowl) |
 | 5 | Review Pickup Order | `/review` | [ReviewOrderPage.vue](src/views/ReviewOrderPage.vue) | Done (mocked submit) |
-| 6 | Order Status (incl. Declined) | `/orders/:id` | `OrderStatusPage.vue` | **Missing** |
+| 6 | Order Status (incl. Declined) | `/orders/:id` | [OrderStatusPage.vue](src/views/OrderStatusPage.vue) | Done (mocked polling) |
 | 7 | Staff Order Queue | `/staff/orders` | `StaffQueuePage.vue` | **Missing** |
 | 8 | Admin Inventory | `/admin/inventory` | `AdminInventoryPage.vue` | **Missing** |
 | 9 | Admin Users | `/admin/users` | `AdminUsersPage.vue` | **Missing** |
-| 10 | Error Page | `/forbidden`, `/:pathMatch(.*)*` | `ErrorPage.vue` | **Missing** |
+| 10 | Error Page | `/forbidden`, `/:pathMatch(.*)*` | [ErrorPage.vue](src/views/ErrorPage.vue) | Done |
 
 > **Housekeeping:** Remove unused placeholder [BuilderView.vue](src/views/BuilderView.vue) once no longer needed.
 
@@ -39,7 +39,7 @@ Actionable checklist for the remaining screens defined in [docs/components.md](.
 - [x] `ordersStore` (`src/stores/ordersStore.ts`): `ordersById`, `latestOrderId`, `fetchOrder(id)`, `fetchLatest()`, `submit(payload: CreateOrderPayload)` *(currently mocked in memory)*
 - [ ] `staffOrdersStore` (`src/stores/staffOrdersStore.ts`): `orders`, `lastUpdatedAt`, `isRefreshing`, `refreshError`, `busyIds`, `newOrderIds`, `fetch()`, `startPolling()`, `stopPolling()`, `updateStatus(orderId, nextStatus)`, `decline(orderId, reason)`
 - [ ] `usersStore` (`src/stores/usersStore.ts`): `users`, `isLoading`, `fetch()`, `create()`, `update()`, `remove()`
-- [ ] Extend `orderDraftStore` (`src/stores/orderDraftStore.ts`) with `restoreFromOrder(order: Order)` to repopulate **all bowls** (`label`, `selectedBrothId`, `spiceLevel`, `ingredientQuantities`, `sauceQuantities`, and `cutlery`) when editing a declined order
+- [x] Extend `orderDraftStore` (`src/stores/orderDraftStore.ts`) with `restoreFromOrder(order: Order)` to repopulate **all bowls** (`label`, `selectedBrothId`, `spiceLevel`, `ingredientQuantities`, `sauceQuantities`, and `cutlery`) when editing a declined order
 - [ ] `useNow()` composable (`src/composables/useNow.ts`) for relative timestamps and `LiveClock`
 - [ ] Helpers: `nextActionFor(status)` and `menuItemsFor(role)`
 
@@ -55,10 +55,10 @@ Actionable checklist for the remaining screens defined in [docs/components.md](.
 ## Missing Views (Recommended Build Order)
 
 ### 1. Error Page (`src/views/ErrorPage.vue` — `/forbidden` & `/:pathMatch(.*)*`)
-- [ ] Support `kind: 'not-found' | 'forbidden' | 'generic'` driven by one `errorContent` constants map
-- [ ] Primary CTA button routes to `defaultRouteFor(role)` (or `/` for guests); emit `retry` for `generic`
-- [ ] Wire `/forbidden` (`kind: 'forbidden'`) and catch-all `/:pathMatch(.*)*` (`kind: 'not-found'`) in `router/index.ts`
-- [ ] Unit test covering all 3 error kinds and primary CTA navigation
+- [x] Support `kind: 'not-found' | 'forbidden' | 'generic'` driven by one `errorContent` constants map
+- [x] Primary CTA button routes to `defaultRouteFor(role)` (or `/` for guests); emit `retry` for `generic`
+- [x] Wire `/forbidden` (`kind: 'forbidden'`) and catch-all `/:pathMatch(.*)*` (`kind: 'not-found'`) in `router/index.ts`
+- [x] Unit test covering all 3 error kinds and primary CTA navigation
 
 ### 2. Review Pickup Order (`src/views/ReviewOrderPage.vue` — `/review`)
 - [x] Guard on mount / route enter: redirect to `/build` if `!draft.canReview` (empty or any bowl missing an available broth)
@@ -76,14 +76,14 @@ Actionable checklist for the remaining screens defined in [docs/components.md](.
 - [x] Unit tests for empty-draft redirect, multi-bowl summary rendering, submit success, and all 4 error states
 
 ### 3. Order Status (`src/views/OrderStatusPage.vue` — `/orders/:id`)
-- [ ] Build subcomponents: `StatusPanel`, `NoticeBox`, `OrderReceiptCard`
-- [ ] Map all 6 statuses (`pending`, `accepted`, `preparing`, `ready`, `collected`, `declined`) via one `statusContent` constants map
-- [ ] Hide `OrderProgress` when `status === 'declined'`; show `NoticeBox` with `order.declineReason` and `"Edit order"` action button
-- [ ] Render **all bowls** in `OrderReceiptCard` (per-bowl items, labels, spice levels, subtotals), aggregated `AllergySummary`, and `TotalRow` (`"Amount payable: $0.00"` when declined, `"Total due at pickup"` otherwise)
-- [ ] Poll order every ~10 seconds while status is `pending`, `accepted`, `preparing`, or `ready`; stop polling on `collected`, `declined`, or unmount
-- [ ] Wire `"Edit order"` (declined only): call `orderDraftStore.restoreFromOrder(order)` and navigate to `/build`
-- [ ] Enforce customer ownership check (render `ErrorPage` `not-found` if order does not belong to current customer or is missing)
-- [ ] Unit tests for status rendering, polling lifecycle, declined reason + restore-to-draft flow, and ownership guard
+- [x] Build subcomponents: `StatusPanel`, `NoticeBox`, `OrderReceiptCard`
+- [x] Map all 6 statuses (`pending`, `accepted`, `preparing`, `ready`, `collected`, `declined`) via one `statusContent` constants map
+- [x] Hide `OrderProgress` when `status === 'declined'`; show `NoticeBox` with `order.declineReason` and `"Edit order"` action button
+- [x] Render **all bowls** in `OrderReceiptCard` (per-bowl items, labels, spice levels, subtotals), aggregated `AllergySummary`, and `TotalRow` (`"Amount payable: $0.00"` when declined, `"Total due at pickup"` otherwise)
+- [x] Poll order every ~10 seconds while status is `pending`, `accepted`, `preparing`, or `ready`; stop polling on `collected`, `declined`, or unmount
+- [x] Wire `"Edit order"` (declined only): call `orderDraftStore.restoreFromOrder(order)` and navigate to `/build`
+- [x] Enforce customer ownership check (render `ErrorPage` `not-found` if order does not belong to current customer or is missing)
+- [x] Unit tests for status rendering, polling lifecycle, declined reason + restore-to-draft flow, and ownership guard
 
 ### 4. Staff Order Queue (`src/views/StaffQueuePage.vue` — `/staff/orders`)
 - [ ] Build subcomponents: `QueueHeader`, `LiveClock`, `QueueToolbar`, `NewOrderBanner` (optional), `RefreshControl`, `OrderQueueTable`, `OrderRow`, `StatusFlowLegend`, `OrderDetailPanel`, `OrderDetailHeader`, `DecisionBar`, `DeclineReasonForm`

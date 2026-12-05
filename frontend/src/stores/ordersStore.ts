@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import type {
   CreateOrderPayload,
   Ingredient,
+  IngredientCategory,
   Order,
   OrderBowl,
   OrderBowlItem,
@@ -41,12 +42,19 @@ export const useOrdersStore = defineStore('orders', () => {
   let nextBowlId = 1
   let nextItemId = 1
 
-  function lookupMenuItem(ingredientId: string): Ingredient | undefined {
-    return (
-      menu.getBrothById(ingredientId) ??
-      menu.getIngredientById(ingredientId) ??
-      menu.getSauceById(ingredientId)
-    )
+  function lookupMenuItem(
+    ingredientId: string,
+  ): { item: Ingredient; category: IngredientCategory } | undefined {
+    const broth = menu.getBrothById(ingredientId)
+    if (broth) return { item: broth, category: 'broth' }
+
+    const sauce = menu.getSauceById(ingredientId)
+    if (sauce) return { item: sauce, category: 'sauce' }
+
+    const ing = menu.getIngredientById(ingredientId)
+    if (ing) return { item: ing, category: ing.category ?? 'veg' }
+
+    return undefined
   }
 
   /**
@@ -55,7 +63,7 @@ export const useOrdersStore = defineStore('orders', () => {
    */
   async function submit(
     payload: CreateOrderPayload,
-    pickup: { name: string; email: string; phone: string },
+    pickup: { name: string; email: string; phone: string; customerId?: number | null },
   ): Promise<Order> {
     await new Promise((resolve) => setTimeout(resolve, 400))
 
@@ -74,14 +82,15 @@ export const useOrdersStore = defineStore('orders', () => {
       let subtotalPrice = 0
 
       const items: OrderBowlItem[] = bowlInput.items.map((itemInput) => {
-        const menuItem = lookupMenuItem(itemInput.ingredientId)
-        if (!menuItem) {
+        const found = lookupMenuItem(itemInput.ingredientId)
+        if (!found) {
           throw new OrderSubmitError(
             400,
             'invalid_ingredient',
             `Unknown ingredient: ${itemInput.ingredientId}`,
           )
         }
+        const { item: menuItem, category } = found
         if (!menuItem.isAvailable) {
           throw new OrderSubmitError(
             409,
@@ -104,7 +113,7 @@ export const useOrdersStore = defineStore('orders', () => {
           bowlId,
           ingredientId: menuItem.id,
           name: menuItem.name,
-          category: menuItem.category ?? 'veg',
+          category,
           quantity: itemInput.quantity,
           unitPrice,
         }
@@ -126,7 +135,7 @@ export const useOrdersStore = defineStore('orders', () => {
 
     const created: Order = {
       id: orderId,
-      customerId: null,
+      customerId: pickup.customerId ?? null,
       status: 'pending',
       cutlery: payload.cutlery,
       totalPrice,
@@ -145,11 +154,11 @@ export const useOrdersStore = defineStore('orders', () => {
     return created
   }
 
-  function fetchOrder(id: number): Order | null {
+  async function fetchOrder(id: number): Promise<Order | null> {
     return ordersById.value[id] ?? null
   }
 
-  function fetchLatest(): Order | null {
+  async function fetchLatest(): Promise<Order | null> {
     return latestOrderId.value !== null ? (ordersById.value[latestOrderId.value] ?? null) : null
   }
 

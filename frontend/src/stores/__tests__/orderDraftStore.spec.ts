@@ -189,4 +189,102 @@ describe('orderDraftStore (multi-bowl)', () => {
       ],
     })
   })
+
+  it('restores multi-bowl draft state from an existing order', () => {
+    const draft = useOrderDraftStore()
+    draft.restoreFromOrder({
+      id: 1048,
+      customerId: 1,
+      status: 'declined',
+      cutlery: true,
+      totalPrice: 4.8,
+      bowlCount: 2,
+      pickupName: 'Sokha',
+      pickupEmail: 'sokha@example.com',
+      pickupPhone: '012-345-678',
+      allergens: ['peanut', 'sesame', 'soy', 'wheat'],
+      createdAt: '2026-12-14T12:00:00.000Z',
+      updatedAt: '2026-12-14T12:00:00.000Z',
+      bowls: [
+        {
+          id: 1,
+          orderId: 1048,
+          bowlNumber: 1,
+          label: 'Mine',
+          spiceLevel: 'hot',
+          subtotalPrice: 2.9,
+          allergens: ['sesame', 'soy', 'wheat'],
+          items: [
+            {
+              id: 1,
+              bowlId: 1,
+              ingredientId: 'mala',
+              name: 'Mala',
+              category: 'broth',
+              quantity: 1,
+              unitPrice: 1.25,
+            },
+            {
+              id: 2,
+              bowlId: 1,
+              ingredientId: 'chicken',
+              name: 'Chicken',
+              category: 'meat',
+              quantity: 1,
+              unitPrice: 1.0,
+            },
+            {
+              id: 3,
+              bowlId: 1,
+              ingredientId: 'sesame',
+              name: 'Sesame sauce',
+              category: 'sauce',
+              quantity: 1,
+              unitPrice: 0.15,
+            },
+          ],
+        },
+        {
+          id: 2,
+          orderId: 1048,
+          bowlNumber: 2,
+          spiceLevel: 'mild',
+          subtotalPrice: 1.75,
+          allergens: [],
+          items: [
+            {
+              id: 4,
+              bowlId: 2,
+              ingredientId: 'clear',
+              name: 'Clear',
+              category: 'broth',
+              quantity: 1,
+              unitPrice: 1.0,
+            },
+            {
+              id: 5,
+              bowlId: 2,
+              ingredientId: 'tofu',
+              name: 'Tofu',
+              category: 'veg',
+              quantity: 2,
+              unitPrice: 0.4,
+            },
+          ],
+        },
+      ],
+    })
+
+    expect(draft.bowlCount).toBe(2)
+    expect(draft.activeBowlIndex).toBe(0)
+    expect(draft.cutlery).toBe(true)
+    expect(draft.bowls[0]!.label).toBe('Mine')
+    expect(draft.bowls[0]!.selectedBrothId).toBe('mala')
+    expect(draft.bowls[0]!.spiceLevel).toBe('hot')
+    expect(draft.bowls[0]!.ingredientQuantities).toEqual({ chicken: 1 })
+    expect(draft.bowls[0]!.sauceQuantities).toEqual({ sesame: 1 })
+    expect(draft.bowls[1]!.label).toBe('')
+    expect(draft.bowls[1]!.selectedBrothId).toBe('clear')
+    expect(draft.bowls[1]!.ingredientQuantities).toEqual({ tofu: 2 })
+  })
 })
