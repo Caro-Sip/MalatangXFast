@@ -12,7 +12,7 @@ Actionable checklist for the remaining screens defined in [docs/components.md](.
 | 4 | Build Your Bowls | `/build` (`/builder` redirects) | [BuildBowlPage.vue](src/views/BuildBowlPage.vue) | Done (multi-bowl) |
 | 5 | Review Pickup Order | `/review` | [ReviewOrderPage.vue](src/views/ReviewOrderPage.vue) | Done (mocked submit) |
 | 6 | Order Status (incl. Declined) | `/orders/:id` | [OrderStatusPage.vue](src/views/OrderStatusPage.vue) | Done (mocked polling) |
-| 7 | Staff Order Queue | `/staff/orders` | `StaffQueuePage.vue` | **Missing** |
+| 7 | Staff Order Queue | `/staff/orders` | [StaffQueuePage.vue](src/views/StaffQueuePage.vue) | Done (mocked queue) |
 | 8 | Admin Inventory | `/admin/inventory` | `AdminInventoryPage.vue` | **Missing** |
 | 9 | Admin Users | `/admin/users` | `AdminUsersPage.vue` | **Missing** |
 | 10 | Error Page | `/forbidden`, `/:pathMatch(.*)*` | [ErrorPage.vue](src/views/ErrorPage.vue) | Done |
@@ -24,12 +24,12 @@ Actionable checklist for the remaining screens defined in [docs/components.md](.
 ## Prerequisites (Shared Pieces, Stores & Guards)
 
 ### Shared UI Components (`src/components/`)
-- [ ] `StatusBadge.vue` (`status` / `label` + `tone`)
+- [x] `StatusBadge.vue` (`status` / `label` + `tone`)
 - [x] `OrderProgress.vue` (`steps: string[]`, `currentStep: number`)
 - [x] `BackLink.vue` (`to`, `label`)
 - [x] `PickupInfoCard.vue` (`locationName`, `address`, `note`)
-- [ ] `TabBar.vue` (`tabs: { key, label, count? }[]`, `modelValue`, `update:modelValue`)
-- [ ] `SearchField.vue` (`modelValue`, `placeholder`, `update:modelValue`)
+- [x] `TabBar.vue` (`tabs: { key, label, count? }[]`, `modelValue`, `update:modelValue`)
+- [x] `SearchField.vue` (`modelValue`, `placeholder`, `update:modelValue`)
 - [ ] `ConfirmDialog.vue` (`open`, `title`, `message`, `confirmLabel`, `loading`, `confirm`, `cancel`)
 - [ ] `SubNav.vue` (`links: { label, to }[]` for admin sub-navigation slot in `DefaultLayout`)
 - [ ] `PageLoader.vue` (`label` spinner while `authStore.isInitializing` is true in `App.vue`)
@@ -37,11 +37,11 @@ Actionable checklist for the remaining screens defined in [docs/components.md](.
 
 ### Pinia Stores & Helpers (`src/stores/`, `src/utils/`)
 - [x] `ordersStore` (`src/stores/ordersStore.ts`): `ordersById`, `latestOrderId`, `fetchOrder(id)`, `fetchLatest()`, `submit(payload: CreateOrderPayload)` *(currently mocked in memory)*
-- [ ] `staffOrdersStore` (`src/stores/staffOrdersStore.ts`): `orders`, `lastUpdatedAt`, `isRefreshing`, `refreshError`, `busyIds`, `newOrderIds`, `fetch()`, `startPolling()`, `stopPolling()`, `updateStatus(orderId, nextStatus)`, `decline(orderId, reason)`
+- [x] `staffOrdersStore` (`src/stores/staffOrdersStore.ts`): `orders`, `lastUpdatedAt`, `isRefreshing`, `refreshError`, `busyIds`, `newOrderIds`, `fetch()`, `startPolling()`, `stopPolling()`, `updateStatus(orderId, nextStatus)`, `decline(orderId, reason)` *(currently mocked in memory)*
 - [ ] `usersStore` (`src/stores/usersStore.ts`): `users`, `isLoading`, `fetch()`, `create()`, `update()`, `remove()`
 - [x] Extend `orderDraftStore` (`src/stores/orderDraftStore.ts`) with `restoreFromOrder(order: Order)` to repopulate **all bowls** (`label`, `selectedBrothId`, `spiceLevel`, `ingredientQuantities`, `sauceQuantities`, and `cutlery`) when editing a declined order
-- [ ] `useNow()` composable (`src/composables/useNow.ts`) for relative timestamps and `LiveClock`
-- [ ] Helpers: `nextActionFor(status)` and `menuItemsFor(role)`
+- [x] `useNow()` composable (`src/composables/useNow.ts`) for relative timestamps and `LiveClock`
+- [ ] Helpers: `nextActionFor(status)` (`src/utils/orderStatus.ts` done) and `menuItemsFor(role)`
 
 ### Router & Auth Guards (`src/router/index.ts`)
 - [ ] Register routes for `/review`, `/orders/:id`, `/staff/orders`, `/admin/inventory`, `/admin/users`, `/forbidden`, and catch-all `/:pathMatch(.*)*`
@@ -86,13 +86,13 @@ Actionable checklist for the remaining screens defined in [docs/components.md](.
 - [x] Unit tests for status rendering, polling lifecycle, declined reason + restore-to-draft flow, and ownership guard
 
 ### 4. Staff Order Queue (`src/views/StaffQueuePage.vue` — `/staff/orders`)
-- [ ] Build subcomponents: `QueueHeader`, `LiveClock`, `QueueToolbar`, `NewOrderBanner` (optional), `RefreshControl`, `OrderQueueTable`, `OrderRow`, `StatusFlowLegend`, `OrderDetailPanel`, `OrderDetailHeader`, `DecisionBar`, `DeclineReasonForm`
-- [ ] Implement `TabBar` tabs (`Active`, `Pending`, `Accepted`, `Preparing`, `Ready`, `Collected`, `Declined`) with derived counts (`Active = pending + accepted + preparing + ready`; `Collected`/`Declined` filtered to today)
-- [ ] Add `SearchField` (match by order ID or `pickupName`) and sort queue oldest-first (`createdAt` ascending)
-- [ ] Show `bowlCount` (e.g. `2 bowls`), `StatusBadge`, and `nextActionFor(status)` button on each `OrderRow`
-- [ ] Render `OrderDetailPanel` with customer phone (`OrderDetailHeader`), order-level `cutlery`, **all bowls** via `BowlSummary` (with per-bowl `bowlNumber`, `label`, `spiceLevel`, and `allergens`), aggregated `AllergySummary`, `TotalRow`, and `DecisionBar` / `DeclineReasonForm` (required reason for `pending` orders)
-- [ ] Poll queue every ~10 seconds on mount and stop on unmount; handle `409` stale transitions by refreshing and showing `"This order was already updated."`
-- [ ] Unit tests for tab filtering/counts, search, status transitions, decline validation, and stale-order `409` handling
+- [x] Build subcomponents: `OrderQueueTable`, `OrderDetailPanel`, `DeclineReasonForm` (inline header/toolbar/banner/legend in `StaffQueuePage.vue`)
+- [x] Implement `TabBar` tabs (`Active`, `Pending`, `Accepted`, `Preparing`, `Ready`, `Collected`, `Declined`) with derived counts (`Active = pending + accepted + preparing + ready`; `Collected`/`Declined` filtered to today)
+- [x] Add `SearchField` (match by order ID or `pickupName`) and sort queue oldest-first (`createdAt` ascending)
+- [x] Show `bowlCount` (e.g. `2 bowls`), `StatusBadge`, and `nextActionFor(status)` button on each row
+- [x] Render `OrderDetailPanel` with customer phone, order-level `cutlery`, **all bowls** via `BowlSummary` (with per-bowl `bowlNumber`, `label`, `spiceLevel`), aggregated `AllergySummary`, `TotalRow`, and `DecisionBar` / `DeclineReasonForm` (required reason for `pending` orders)
+- [x] Poll queue every ~10 seconds on mount and stop on unmount; handle `409` stale transitions by refreshing and showing `"This order was already updated."`
+- [x] Unit tests for tab filtering/counts, search, status transitions, decline validation, and stale-order `409` handling
 
 ### 5. Admin Inventory (`src/views/AdminInventoryPage.vue` — `/admin/inventory`)
 - [ ] Render inside `DefaultLayout` with `SubNav`
