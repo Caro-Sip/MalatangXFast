@@ -13,7 +13,7 @@ Actionable checklist for the remaining screens defined in [docs/components.md](.
 | 5 | Review Pickup Order | `/review` | [ReviewOrderPage.vue](src/views/ReviewOrderPage.vue) | Done (mocked submit) |
 | 6 | Order Status (incl. Declined) | `/orders/:id` | [OrderStatusPage.vue](src/views/OrderStatusPage.vue) | Done (mocked polling) |
 | 7 | Staff Order Queue | `/staff/orders` | [StaffQueuePage.vue](src/views/StaffQueuePage.vue) | Done (mocked queue) |
-| 8 | Admin Inventory | `/admin/inventory` | `AdminInventoryPage.vue` | **Missing** |
+| 8 | Admin Inventory | `/admin/inventory` | [AdminInventoryPage.vue](src/views/AdminInventoryPage.vue) | Done (mocked CRUD) |
 | 9 | Admin Users | `/admin/users` | `AdminUsersPage.vue` | **Missing** |
 | 10 | Error Page | `/forbidden`, `/:pathMatch(.*)*` | [ErrorPage.vue](src/views/ErrorPage.vue) | Done |
 
@@ -31,7 +31,7 @@ Actionable checklist for the remaining screens defined in [docs/components.md](.
 - [x] `TabBar.vue` (`tabs: { key, label, count? }[]`, `modelValue`, `update:modelValue`)
 - [x] `SearchField.vue` (`modelValue`, `placeholder`, `update:modelValue`)
 - [ ] `ConfirmDialog.vue` (`open`, `title`, `message`, `confirmLabel`, `loading`, `confirm`, `cancel`)
-- [ ] `SubNav.vue` (`links: { label, to }[]` for admin sub-navigation slot in `DefaultLayout`)
+- [x] `SubNav.vue` (`links: { label, to }[]` for admin sub-navigation slot in `DefaultLayout`)
 - [ ] `PageLoader.vue` (`label` spinner while `authStore.isInitializing` is true in `App.vue`)
 - [ ] `UserMenu.vue` (`user`, `items`, `logout` in `AppHeader`)
 
@@ -95,12 +95,12 @@ Actionable checklist for the remaining screens defined in [docs/components.md](.
 - [x] Unit tests for tab filtering/counts, search, status transitions, decline validation, and stale-order `409` handling
 
 ### 5. Admin Inventory (`src/views/AdminInventoryPage.vue` — `/admin/inventory`)
-- [ ] Render inside `DefaultLayout` with `SubNav`
-- [ ] Build subcomponents: `InventoryToolbar`, `IngredientTable`, `IngredientRow`, `IngredientFormModal`
-- [ ] Filter ingredients via `TabBar` (`All`, `Broth`, `Noodle`, `Meat`, `Veg`, `Sauce`)
-- [ ] Display `AllergenLabel` and `StatusBadge` (`Available` / `Disabled` / `Low stock` when `stockQuantity <= 10`)
-- [ ] Support creating, editing, restocking, and toggling availability via `menuStore` (no hard delete)
-- [ ] Unit tests for category filtering, low-stock badge, create/edit modal validation, and availability toggle
+- [x] Render inside `DefaultLayout` with `SubNav`
+- [x] Build subcomponents: `IngredientTable`, `IngredientFormModal` (toolbar inline in `AdminInventoryPage.vue`)
+- [x] Filter ingredients via `TabBar` (`All`, `Broth`, `Noodle`, `Meat`, `Veg`, `Sauce`)
+- [x] Display `AllergenLabel` and `StatusBadge` (`Available` / `Disabled` / `Low stock` when `stockQuantity <= 10`)
+- [x] Support creating, editing, restocking, and toggling availability via `menuStore` (no hard delete)
+- [x] Unit tests for category filtering, low-stock badge, create/edit modal validation, and availability toggle
 
 ### 6. Admin Users (`src/views/AdminUsersPage.vue` — `/admin/users`)
 - [ ] Render inside `DefaultLayout` with `SubNav`
