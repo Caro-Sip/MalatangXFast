@@ -14,7 +14,7 @@ Actionable checklist for the remaining screens defined in [docs/components.md](.
 | 6 | Order Status (incl. Declined) | `/orders/:id` | [OrderStatusPage.vue](src/views/OrderStatusPage.vue) | Done (mocked polling) |
 | 7 | Staff Order Queue | `/staff/orders` | [StaffQueuePage.vue](src/views/StaffQueuePage.vue) | Done (mocked queue) |
 | 8 | Admin Inventory | `/admin/inventory` | [AdminInventoryPage.vue](src/views/AdminInventoryPage.vue) | Done (mocked CRUD) |
-| 9 | Admin Users | `/admin/users` | `AdminUsersPage.vue` | **Missing** |
+| 9 | Admin Users | `/admin/users` | [AdminUsersPage.vue](src/views/AdminUsersPage.vue) | Done (mocked CRUD) |
 | 10 | Error Page | `/forbidden`, `/:pathMatch(.*)*` | [ErrorPage.vue](src/views/ErrorPage.vue) | Done |
 
 > **Housekeeping:** Remove unused placeholder [BuilderView.vue](src/views/BuilderView.vue) once no longer needed.
@@ -30,7 +30,7 @@ Actionable checklist for the remaining screens defined in [docs/components.md](.
 - [x] `PickupInfoCard.vue` (`locationName`, `address`, `note`)
 - [x] `TabBar.vue` (`tabs: { key, label, count? }[]`, `modelValue`, `update:modelValue`)
 - [x] `SearchField.vue` (`modelValue`, `placeholder`, `update:modelValue`)
-- [ ] `ConfirmDialog.vue` (`open`, `title`, `message`, `confirmLabel`, `loading`, `confirm`, `cancel`)
+- [x] `ConfirmDialog.vue` (`open`, `title`, `message`, `confirmLabel`, `loading`, `confirm`, `cancel`)
 - [x] `SubNav.vue` (`links: { label, to }[]` for admin sub-navigation slot in `DefaultLayout`)
 - [ ] `PageLoader.vue` (`label` spinner while `authStore.isInitializing` is true in `App.vue`)
 - [ ] `UserMenu.vue` (`user`, `items`, `logout` in `AppHeader`)
@@ -38,7 +38,7 @@ Actionable checklist for the remaining screens defined in [docs/components.md](.
 ### Pinia Stores & Helpers (`src/stores/`, `src/utils/`)
 - [x] `ordersStore` (`src/stores/ordersStore.ts`): `ordersById`, `latestOrderId`, `fetchOrder(id)`, `fetchLatest()`, `submit(payload: CreateOrderPayload)` *(currently mocked in memory)*
 - [x] `staffOrdersStore` (`src/stores/staffOrdersStore.ts`): `orders`, `lastUpdatedAt`, `isRefreshing`, `refreshError`, `busyIds`, `newOrderIds`, `fetch()`, `startPolling()`, `stopPolling()`, `updateStatus(orderId, nextStatus)`, `decline(orderId, reason)` *(currently mocked in memory)*
-- [ ] `usersStore` (`src/stores/usersStore.ts`): `users`, `isLoading`, `fetch()`, `create()`, `update()`, `remove()`
+- [x] `usersStore` (`src/stores/usersStore.ts`): `users`, `isLoading`, `fetch()`, `create()`, `update()`, `remove()` *(currently mocked in memory)*
 - [x] Extend `orderDraftStore` (`src/stores/orderDraftStore.ts`) with `restoreFromOrder(order: Order)` to repopulate **all bowls** (`label`, `selectedBrothId`, `spiceLevel`, `ingredientQuantities`, `sauceQuantities`, and `cutlery`) when editing a declined order
 - [x] `useNow()` composable (`src/composables/useNow.ts`) for relative timestamps and `LiveClock`
 - [ ] Helpers: `nextActionFor(status)` (`src/utils/orderStatus.ts` done) and `menuItemsFor(role)`
@@ -103,12 +103,12 @@ Actionable checklist for the remaining screens defined in [docs/components.md](.
 - [x] Unit tests for category filtering, low-stock badge, create/edit modal validation, and availability toggle
 
 ### 6. Admin Users (`src/views/AdminUsersPage.vue` — `/admin/users`)
-- [ ] Render inside `DefaultLayout` with `SubNav`
-- [ ] Build subcomponents: `UsersToolbar`, `UserTable`, `UserRow`, `UserFormModal`
-- [ ] Filter users via `SearchField` (by name or email) and display role `StatusBadge`
-- [ ] Support creating and editing users (`name`, `email`, `phone`, `role`, `password` required on create / optional `"Set new password"` on edit) via `usersStore`
-- [ ] Wire hard-delete via `ConfirmDialog`, disabling self-delete and last-admin delete in the UI (matching backend rules)
-- [ ] Unit tests for search, create/edit modal validation, and self-delete / last-admin guards
+- [x] Render inside `DefaultLayout` with `SubNav`
+- [x] Build subcomponents: `UserTable`, `UserFormModal`, `ConfirmDialog` (toolbar inline in `AdminUsersPage.vue`)
+- [x] Filter users via `SearchField` (by name or email) and display role `StatusBadge`
+- [x] Support creating and editing users (`name`, `email`, `phone`, `role`, `password` required on create / optional `"Set new password"` on edit) via `usersStore`
+- [x] Wire hard-delete via `ConfirmDialog`, disabling self-delete and last-admin delete in the UI (matching backend rules)
+- [x] Unit tests for search, create/edit modal validation, and self-delete / last-admin guards
 
 ---
 
