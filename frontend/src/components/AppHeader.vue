@@ -1,13 +1,20 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { useOrdersStore } from '@/stores/ordersStore'
+import { menuItemsFor } from '@/utils/navigation'
+import UserMenu from './UserMenu.vue'
 
 const auth = useAuthStore()
+const orders = useOrdersStore()
 const router = useRouter()
+
+const menuItems = computed(() => menuItemsFor(auth.role, orders.latestOrderId))
 
 function handleLogout() {
   auth.logout()
-  router.push('/')
+  void router.push('/')
 }
 </script>
 
@@ -16,13 +23,13 @@ function handleLogout() {
     <div class="header-content">
       <RouterLink to="/" class="logo">MalatangXFast</RouterLink>
       <nav class="nav">
-        <template v-if="auth.isAuthenticated">
-          <span class="user-greeting">Hi, {{ auth.user?.name }}</span>
-          <button type="button" class="nav-btn" @click="handleLogout">Logout</button>
-        </template>
-        <template v-else>
-          <RouterLink to="/login" class="nav-link">Login</RouterLink>
-        </template>
+        <UserMenu
+          v-if="auth.isAuthenticated && auth.user"
+          :user="auth.user"
+          :items="menuItems"
+          @logout="handleLogout"
+        />
+        <RouterLink v-else to="/login" class="nav-link">Login</RouterLink>
       </nav>
     </div>
   </header>
@@ -67,14 +74,7 @@ function handleLogout() {
   gap: 1rem;
 }
 
-.user-greeting {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--color-text);
-}
-
-.nav-link,
-.nav-btn {
+.nav-link {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -82,19 +82,14 @@ function handleLogout() {
   text-decoration: none;
   font: inherit;
   font-size: 0.95rem;
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
+  font-weight: 600;
 }
 
-.nav-link:hover,
-.nav-btn:hover {
+.nav-link:hover {
   text-decoration: underline;
 }
 
-.nav-link:focus-visible,
-.nav-btn:focus-visible {
+.nav-link:focus-visible {
   outline: 3px solid var(--color-text);
   outline-offset: 2px;
   border-radius: 4px;

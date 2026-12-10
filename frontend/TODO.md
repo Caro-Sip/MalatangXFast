@@ -17,7 +17,7 @@ Actionable checklist for the remaining screens defined in [docs/components.md](.
 | 9 | Admin Users | `/admin/users` | [AdminUsersPage.vue](src/views/AdminUsersPage.vue) | Done (mocked CRUD) |
 | 10 | Error Page | `/forbidden`, `/:pathMatch(.*)*` | [ErrorPage.vue](src/views/ErrorPage.vue) | Done |
 
-> **Housekeeping:** Remove unused placeholder [BuilderView.vue](src/views/BuilderView.vue) once no longer needed.
+> **Housekeeping:** Unused placeholder `BuilderView.vue` removed.
 
 ---
 
@@ -32,8 +32,8 @@ Actionable checklist for the remaining screens defined in [docs/components.md](.
 - [x] `SearchField.vue` (`modelValue`, `placeholder`, `update:modelValue`)
 - [x] `ConfirmDialog.vue` (`open`, `title`, `message`, `confirmLabel`, `loading`, `confirm`, `cancel`)
 - [x] `SubNav.vue` (`links: { label, to }[]` for admin sub-navigation slot in `DefaultLayout`)
-- [ ] `PageLoader.vue` (`label` spinner while `authStore.isInitializing` is true in `App.vue`)
-- [ ] `UserMenu.vue` (`user`, `items`, `logout` in `AppHeader`)
+- [x] `PageLoader.vue` (`label` spinner while `authStore.isInitializing` is true in `App.vue`)
+- [x] `UserMenu.vue` (`user`, `items`, `logout` in `AppHeader`)
 
 ### Pinia Stores & Helpers (`src/stores/`, `src/utils/`)
 - [x] `ordersStore` (`src/stores/ordersStore.ts`): `ordersById`, `latestOrderId`, `fetchOrder(id)`, `fetchLatest()`, `submit(payload: CreateOrderPayload)` *(currently mocked in memory)*
@@ -41,14 +41,14 @@ Actionable checklist for the remaining screens defined in [docs/components.md](.
 - [x] `usersStore` (`src/stores/usersStore.ts`): `users`, `isLoading`, `fetch()`, `create()`, `update()`, `remove()` *(currently mocked in memory)*
 - [x] Extend `orderDraftStore` (`src/stores/orderDraftStore.ts`) with `restoreFromOrder(order: Order)` to repopulate **all bowls** (`label`, `selectedBrothId`, `spiceLevel`, `ingredientQuantities`, `sauceQuantities`, and `cutlery`) when editing a declined order
 - [x] `useNow()` composable (`src/composables/useNow.ts`) for relative timestamps and `LiveClock`
-- [ ] Helpers: `nextActionFor(status)` (`src/utils/orderStatus.ts` done) and `menuItemsFor(role)`
+- [x] Helpers: `nextActionFor(status)` (`src/utils/orderStatus.ts`) and `menuItemsFor(role)` (`src/utils/navigation.ts`)
 
 ### Router & Auth Guards (`src/router/index.ts`)
-- [ ] Register routes for `/review`, `/orders/:id`, `/staff/orders`, `/admin/inventory`, `/admin/users`, `/forbidden`, and catch-all `/:pathMatch(.*)*`
-- [ ] Redirect logged-in users away from `/login` and `/signup` to `defaultRouteFor(role)`
-- [ ] Restrict `/build`, `/review`, `/orders/:id` to `customer` (guests -> `/login`, other roles -> `/forbidden`)
-- [ ] Restrict `/staff/orders` to `staff` and `admin`
-- [ ] Restrict `/admin/*` to `admin`
+- [x] Register routes for `/review`, `/orders/:id`, `/staff/orders`, `/admin/inventory`, `/admin/users`, `/forbidden`, and catch-all `/:pathMatch(.*)*`
+- [x] Redirect logged-in users away from `/login` and `/signup` to `defaultRouteFor(role)`
+- [x] Restrict `/build`, `/review`, `/orders/:id` to `customer` (guests -> `/login`, other roles -> `/forbidden`)
+- [x] Restrict `/staff/orders` to `staff` and `admin`
+- [x] Restrict `/admin/*` to `admin`
 
 ---
 

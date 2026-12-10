@@ -41,20 +41,29 @@ Vite serves the app locally (by default at `http://localhost:5173`).
 
 ## Implemented Routes & Screens
 
-| Route | View | Status | Notes |
+| Route | View | Role Access | Notes |
 | --- | --- | --- | --- |
-| `/` | `HomeView.vue` | Implemented | Landing page, hero, and feature highlights |
-| `/signup` | `SignUpView.vue` | Implemented | Customer registration (mocked via `localStorage`) |
-| `/login` | `LoginView.vue` | Implemented | Sign-in form (mocked via `localStorage`) |
-| `/build` (`/builder` redirects here) | `BuildBowlPage.vue` | Implemented | Multi-bowl builder (1–10 bowls, per-bowl broth/spice/label/ingredients/sauces, duplicate/remove bowls, order-level cutlery, live per-bowl & order-level pricing and allergens) |
+| `/` | `HomeView.vue` | Public | Landing page, hero, and feature highlights |
+| `/signup` | `SignUpView.vue` | Guest only | Customer registration (mocked via `localStorage`) |
+| `/login` | `LoginView.vue` | Guest only | Sign-in form (mocked via `localStorage`) |
+| `/build` (`/builder` redirects) | `BuildBowlPage.vue` | `customer` | Multi-bowl builder (1–10 bowls, per-bowl broth/spice/label/ingredients/sauces, duplicate/remove, order-level cutlery) |
+| `/review` | `ReviewOrderPage.vue` | `customer` | Multi-bowl pickup review, read-only contact info, cutlery toggle, and mocked order submission |
+| `/orders/:id` | `OrderStatusPage.vue` | `customer` (own) | Live status progress + ~10s polling, pickup receipt, and declined reason + restore-to-draft flow |
+| `/staff/orders` | `StaffQueuePage.vue` | `staff`, `admin` | Kitchen pickup queue, status tabs, search, multi-bowl detail panel, accept/advance/decline |
+| `/admin/inventory` | `AdminInventoryPage.vue` | `admin` | Category tabs, low-stock badges, ingredient modal CRUD, availability toggle |
+| `/admin/users` | `AdminUsersPage.vue` | `admin` | User search, modal CRUD, password reset, delete dialog with self/last-admin guards |
+| `/forbidden`, `*` | `ErrorPage.vue` | Public | `403`, `404`, and `500` error views |
 
-### Planned Routes (Not Yet Implemented)
+### Demo Accounts (Seeded in `localStorage`)
 
-See [docs/components.md](../docs/components.md) for the full screen tree:
-- `/review` — Pickup order review & submission
-- `/orders/:id` — Live pickup order status (and declined reason view)
-- `/staff/orders` — Staff kitchen pickup queue
-- `/admin/inventory` & `/admin/users` — Admin inventory and user management
+All seeded accounts use the password `password123`:
+
+| Role | Email | Password |
+| --- | --- | --- |
+| `admin` | `admin@malatangxfast.com` | `password123` |
+| `staff` | `staff@malatangxfast.com` | `password123` |
+| `customer` | `sokha@example.com` | `password123` |
+| `customer` | `dara@example.com` | `password123` |
 
 ## Project Structure
 
