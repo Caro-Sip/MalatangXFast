@@ -9,9 +9,67 @@ export function defaultRouteFor(role?: UserRole | null): string {
     case 'admin':
       return '/admin/inventory'
     case 'customer':
-      return '/'
+      return '/build'
     default:
       return '/'
+  }
+}
+
+const DEMO_USERS: Array<User & { password: string }> = [
+  {
+    id: 1,
+    name: 'Admin User',
+    email: 'admin@malatangxfast.com',
+    phone: '012-000-001',
+    role: 'admin',
+    password: 'password123',
+  },
+  {
+    id: 2,
+    name: 'Kitchen Staff',
+    email: 'staff@malatangxfast.com',
+    phone: '012-000-002',
+    role: 'staff',
+    password: 'password123',
+  },
+  {
+    id: 3,
+    name: 'Sokha Chan',
+    email: 'sokha@example.com',
+    phone: '012-345-678',
+    role: 'customer',
+    password: 'password123',
+  },
+  {
+    id: 4,
+    name: 'Dara Kem',
+    email: 'dara@example.com',
+    phone: '017-987-654',
+    role: 'customer',
+    password: 'password123',
+  },
+]
+
+function seedDemoUsersIfMissing() {
+  let existing: Array<User & { password?: string }> = []
+  try {
+    const raw = localStorage.getItem('registered_users')
+    if (raw) existing = JSON.parse(raw)
+  } catch {
+    existing = []
+  }
+
+  const emails = new Set(existing.map((u) => u.email.toLowerCase()))
+  let changed = false
+  for (const demo of DEMO_USERS) {
+    if (!emails.has(demo.email.toLowerCase())) {
+      existing.push(demo)
+      emails.add(demo.email.toLowerCase())
+      changed = true
+    }
+  }
+  if (changed) {
+    localStorage.setItem('registered_users', JSON.stringify(existing))
   }
 }
 
@@ -25,6 +83,7 @@ export const useAuthStore = defineStore('auth', () => {
   function initialize() {
     isInitializing.value = true
     try {
+      seedDemoUsersIfMissing()
       const stored = localStorage.getItem('auth_user')
       if (stored) {
         user.value = JSON.parse(stored)

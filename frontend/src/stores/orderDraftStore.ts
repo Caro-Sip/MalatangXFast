@@ -5,6 +5,7 @@ import type {
   BowlSummaryData,
   CreateOrderBowlItemPayload,
   CreateOrderPayload,
+  Order,
   SpiceLevel,
   SummaryGroup,
   SummaryLine,
@@ -292,6 +293,51 @@ export const useOrderDraftStore = defineStore('orderDraft', () => {
     }
   }
 
+  /**
+   * Restores all bowls and order-level cutlery from an existing (e.g. declined) order
+   * so the customer can edit and resubmit without reopening the old order.
+   */
+  function restoreFromOrder(order: Order) {
+    cutlery.value = order.cutlery
+    activeBowlIndex.value = 0
+
+    const sortedBowls = [...order.bowls]
+      .sort((a, b) => a.bowlNumber - b.bowlNumber)
+      .slice(0, MAX_BOWLS)
+
+    if (!sortedBowls.length) {
+      bowls.value = [createEmptyBowl()]
+      return
+    }
+
+    bowls.value = sortedBowls.map((bowl) => {
+      let selectedBrothId: string | null = null
+      const ingredientQuantities: Record<string, number> = {}
+      const sauceQuantities: Record<string, number> = {}
+
+      for (const item of bowl.items) {
+        if (item.category === 'broth') {
+          selectedBrothId = item.ingredientId
+        } else if (item.category === 'sauce') {
+          const qty = clampPortions(item.quantity)
+          if (qty > 0) sauceQuantities[item.ingredientId] = qty
+        } else {
+          const qty = clampPortions(item.quantity)
+          if (qty > 0) ingredientQuantities[item.ingredientId] = qty
+        }
+      }
+
+      return {
+        id: createBowlId(),
+        label: (bowl.label ?? '').slice(0, MAX_BOWL_LABEL_LENGTH),
+        selectedBrothId,
+        spiceLevel: bowl.spiceLevel,
+        ingredientQuantities,
+        sauceQuantities,
+      }
+    })
+  }
+
   return {
     bowls,
     activeBowlIndex,
@@ -313,6 +359,7 @@ export const useOrderDraftStore = defineStore('orderDraft', () => {
     setSauceQuantity,
     setCutlery,
     reset,
+    restoreFromOrder,
     selectedBroth,
     selectedIngredients,
     selectedSauces,
