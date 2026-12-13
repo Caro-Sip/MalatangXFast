@@ -1,8 +1,8 @@
 # MalatangXFast — C4 Architecture Documentation
 
-This document models **MalatangXFast** across all four levels of the **C4 Model** (System Context, Container, Component/Module, and Code), covering the complete 10-screen Vue 3 frontend (`frontend-setup` branch) and the multi-bowl Express + Prisma + PostgreSQL backend (`backend` branch).
+This document models **MalatangXFast** across all four levels of the **C4 Model** (System Context, Container, Component/Module, and Code), covering the complete 10-screen Vue 3 frontend (`frontend/`) and the multi-bowl **NestJS 11 + Prisma + PostgreSQL** backend (`backend/`) integrated on the `integration` branch.
 
-> **Branch status note:** On `frontend-setup`, the frontend runs standalone with mocked stores (`menuApi.ts`, `localStorage` auth, and in-memory order/user stores). On `backend`, the REST API and PostgreSQL schema are implemented and tested against the same multi-bowl contract ([ADR-0001](adr/0001-multi-bowl-orders.md), [ADR-0002](adr/0002-backend-first-rollout-with-frontend-todos.md)).
+> **Architecture note:** The frontend (`frontend/`) communicates with the NestJS REST API (`backend/`) over HTTP + Bearer JWT (`Authorization: Bearer <jwt>`), with Helmet headers, strict CORS, global `ValidationPipe` (`whitelist` + `forbidNonWhitelisted`), and `@nestjs/throttler` rate limiting.
 
 ---
 
@@ -40,15 +40,15 @@ flowchart TB
 
     subgraph MalatangSystem["MalatangXFast System"]
         WebApp["Web Application (Container: Vue 3 + TypeScript + Vite 8 + Pinia + Vue Router)"]
-        LocalStore["Browser localStorage (Container: Client storage for auth session & mocked users)"]
-        ApiServer["Backend API (Container: Node.js + Express 5 + TypeScript + Zod + JWT)"]
+        LocalStore["Browser localStorage (Container: Persists JWT auth_token)"]
+        ApiServer["Backend API (Container: Node.js + NestJS 11 + TypeScript + class-validator + JWT + Helmet + Throttler)"]
         Database[("PostgreSQL 16 (Container: Docker Compose + Prisma ORM)")]
     end
 
     BrowserUser -->|"Loads SPA & interacts via UI (HTTPS)"| WebApp
-    WebApp -->|"Persists auth_user / draft state in memory"| LocalStore
-    WebApp -.->|"REST/JSON over HTTP + Bearer JWT (mocked on frontend-setup, live on backend)"| ApiServer
-    ApiServer -->|"Reads & writes Users, Ingredients, Orders, OrderBowls via Prisma Client"| Database
+    WebApp -->|"Stores JWT auth_token"| LocalStore
+    WebApp -->|"REST/JSON over HTTP + Bearer JWT (src/api/http.ts)"| ApiServer
+    ApiServer -->|"Reads & writes Users, Ingredients, Orders, OrderBowls via PrismaService"| Database
 ```
 
 ---
@@ -100,11 +100,11 @@ flowchart TB
         UsersStore["useUsersStore (users CRUD & self/last-admin guards)"]
     end
 
-    subgraph HelpersData["Helpers, Composables & Data"]
+    subgraph HelpersData["Helpers, Composables & API Client"]
         NavUtil["utils/navigation.ts (menuItemsFor)"]
         StatusUtil["utils/orderStatus.ts (nextActionFor, orderToBowlSummaries)"]
         ClockUtil["composables/useNow.ts & utils/formatPrice.ts"]
-        MockApi["api/menuApi.ts & data/menu.ts"]
+        ApiClient["api/http.ts · api/token.ts · api/menuApi.ts"]
     end
 
     Router --> PublicViews
@@ -131,7 +131,11 @@ flowchart TB
     CustomerViews --> DraftStore
     CustomerViews --> OrdersStore
     DraftStore --> MenuStore
-    MenuStore --> MockApi
+    MenuStore --> ApiClient
+    AuthStore --> ApiClient
+    OrdersStore --> ApiClient
+    StaffStore --> ApiClient
+    UsersStore --> ApiClient
 
     StaffViews --> StaffStore
     StaffStore --> OrdersStore
@@ -143,72 +147,76 @@ flowchart TB
     AdminViews --> AuthStore
 ```
 
-### 3B. Backend Modules (`backend/src/`, `backend` branch)
+### 3B. Backend Modules (`backend/src/`, NestJS 11)
 
-Shows the Express API layers, RBAC middleware, transactional services, and Prisma persistence.
+Shows the NestJS application bootstrap, security guards/pipes/filters, feature modules, and Prisma persistence.
 
 ```mermaid
 flowchart TB
-    subgraph HttpLayer["HTTP Entry & Middleware"]
-        Server["server.ts (HTTP listener & graceful shutdown)"]
-        AppExpress["app.ts (CORS, JSON parser, /api/health)"]
-        AuthMW["middleware/auth.ts (requireAuth JWT + requireRole RBAC)"]
-        ErrMW["middleware/errorHandler.ts (AppError & ZodError formatter)"]
-        Server --> AppExpress
+    subgraph Bootstrap["Bootstrap & Global Pipeline"]
+        Main["main.ts (NestJS listen & graceful shutdown)"]
+        Factory["app.factory.ts (Helmet, CORS, trust proxy, ValidationPipe whitelist + forbidNonWhitelisted)"]
+        AppMod["app.module.ts (Root Module + global ThrottlerGuard)"]
+        Filter["common/filters/all-exceptions.filter.ts (Sanitized JSON errors & 500 guard)"]
+        Main --> Factory
+        Factory --> AppMod
+        Factory --> Filter
     end
 
-    subgraph Routes["Express Route Modules (Zod Validation)"]
-        AuthRoutes["routes/authRoutes.ts (/api/auth)"]
-        MenuRoutes["routes/menuRoutes.ts (/api/menu, /api/ingredients)"]
-        OrderRoutes["routes/orderRoutes.ts (/api/orders)"]
-        UserRoutes["routes/userRoutes.ts (/api/users)"]
+    subgraph SecurityGuards["Auth & RBAC Guards"]
+        JwtGuard["common/guards/jwt-auth.guard.ts (JWT verify + tokenVersion check)"]
+        RolesGuard["common/guards/roles.guard.ts (@Roles RBAC enforcement -> 403)"]
+        Decorators["common/decorators/ (@Roles, @CurrentUser)"]
     end
 
-    subgraph Services["Domain Service Layer"]
-        AuthSvc["services/authService.ts (bcrypt + JWT issue/verify)"]
-        MenuSvc["services/menuService.ts (grouped menu & admin inventory CRUD)"]
-        OrderSvc["services/orderService.ts (transactional multi-bowl creation, server pricing, FSM transitions)"]
-        UserSvc["services/userService.ts (admin user CRUD & self/last-admin guards)"]
+    subgraph FeatureModules["NestJS Feature Modules"]
+        HealthCtrl["health/health.controller.ts (GET /api/health)"]
+        AuthMod["auth/ (AuthController + AuthService + RegisterDto/LoginDto · @Throttle 5/min)"]
+        MenuMod["menu/ (MenuController + MenuService + Ingredient DTOs)"]
+        OrdersMod["orders/ (OrdersController + OrdersService + CreateOrderDto · IDOR 403)"]
+        UsersMod["users/ (UsersController + UsersService + User DTOs · admin only)"]
     end
 
-    subgraph CoreLib["Shared Backend Lib & ORM"]
-        Serializers["lib/serializers.ts (serializeOrder, serializeOrderBowl, serializeUser)"]
-        Errors["lib/errors.ts (AppError)"]
-        PrismaLib["lib/prisma.ts (PrismaClient singleton)"]
+    subgraph CorePrisma["Shared Core & Prisma ORM"]
+        Serializers["common/serializers.ts (serializeUser, serializeIngredient, serializeOrder)"]
+        Errors["common/errors.ts (AppError)"]
+        PrismaMod["prisma/prisma.module.ts + prisma.service.ts (@Global PrismaClient)"]
         Postgres[("PostgreSQL 16 (users, ingredients, orders, order_bowls, order_bowl_items)")]
     end
 
-    AppExpress --> AuthRoutes
-    AppExpress --> MenuRoutes
-    AppExpress --> OrderRoutes
-    AppExpress --> UserRoutes
-    AppExpress --> ErrMW
+    AppMod --> HealthCtrl
+    AppMod --> AuthMod
+    AppMod --> MenuMod
+    AppMod --> OrdersMod
+    AppMod --> UsersMod
+    AppMod --> PrismaMod
 
-    AuthRoutes --> AuthMW
-    MenuRoutes --> AuthMW
-    OrderRoutes --> AuthMW
-    UserRoutes --> AuthMW
+    AuthMod --> JwtGuard
+    MenuMod --> JwtGuard
+    MenuMod --> RolesGuard
+    OrdersMod --> JwtGuard
+    OrdersMod --> RolesGuard
+    UsersMod --> JwtGuard
+    UsersMod --> RolesGuard
+    RolesGuard --> Decorators
 
-    AuthRoutes --> AuthSvc
-    MenuRoutes --> MenuSvc
-    OrderRoutes --> OrderSvc
-    UserRoutes --> UserSvc
+    AuthMod --> Serializers
+    MenuMod --> Serializers
+    OrdersMod --> Serializers
+    UsersMod --> Serializers
 
-    AuthSvc --> Serializers
-    MenuSvc --> Serializers
-    OrderSvc --> Serializers
-    UserSvc --> Serializers
+    AuthMod --> Errors
+    MenuMod --> Errors
+    OrdersMod --> Errors
+    UsersMod --> Errors
+    HealthCtrl --> Errors
 
-    AuthSvc --> Errors
-    MenuSvc --> Errors
-    OrderSvc --> Errors
-    UserSvc --> Errors
-
-    AuthSvc --> PrismaLib
-    MenuSvc --> PrismaLib
-    OrderSvc --> PrismaLib
-    UserSvc --> PrismaLib
-    PrismaLib --> Postgres
+    AuthMod --> PrismaMod
+    MenuMod --> PrismaMod
+    OrdersMod --> PrismaMod
+    UsersMod --> PrismaMod
+    HealthCtrl --> PrismaMod
+    PrismaMod --> Postgres
 ```
 
 ---
