@@ -19,3 +19,7 @@ CORS is enforced by **browsers**, not by the server blocking execution: the back
 ### 5. Behind Nginx on a VPS where every request arrives from `127.0.0.1`, why does rate limiting break and how do you fix it?
 
 When NestJS/Express sits behind a local Nginx reverse proxy, every TCP connection comes from `127.0.0.1`, so `req.ip` evaluates to `127.0.0.1` for every user and all clients share a single rate-limit bucket (meaning one attacker can lock out every legitimate user). To fix this, configure Nginx to forward the real client IP via `X-Forwarded-For` (`proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`) and enable `expressApp.set('trust proxy', 1)` in `app.factory.ts` so `@nestjs/throttler` keys rate limits by the real client IP rather than `127.0.0.1`.
+
+### 6. M3 Demo Explanation: Where is the auth token stored in the browser in my app, and what attack does that choice protect against or expose?
+
+The JWT is stored in browser `localStorage` under the key `auth_token` (`frontend/src/api/token.ts`) and sent explicitly via the `Authorization: Bearer <jwt>` header. Because the browser never attaches it automatically to cross-site requests, it protects against **CSRF**; however, because JavaScript can read `localStorage`, it exposes the token to **XSS** if an attacker ever injects script (which we mitigate by avoiding `v-html`/`innerHTML` and relying on Vue's `{{ }}` auto-escaping).
