@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { reactive } from 'vue'
 import SaucePanel from './SaucePanel.vue'
-import { fixtureSauces } from '@/data/menu'
+import { fixtureSauces } from '@/test/fixtures/menu'
 
 const quantities = reactive<Record<string, number>>({
   garlic: 1,

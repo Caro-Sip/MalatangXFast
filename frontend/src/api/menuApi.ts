@@ -1,7 +1,11 @@
 import type { Menu } from '@/types'
-import { broths, ingredients, sauces } from '@/data/menu'
+import { apiRequest } from './http'
 
 export async function fetchMenu(): Promise<Menu> {
-  await new Promise((resolve) => setTimeout(resolve, 300)) // simulate network
-  return { broths, ingredients, sauces }
+  const data = await apiRequest<Menu>('GET', '/menu')
+  return {
+    broths: data.broths ?? [],
+    ingredients: data.ingredients ?? [],
+    sauces: data.sauces ?? [],
+  }
 }

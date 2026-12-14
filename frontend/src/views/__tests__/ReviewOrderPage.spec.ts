@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { broths, ingredients, sauces } from '@/data/menu'
+import { broths, ingredients, sauces } from '@/test/fixtures/menu'
 import { useAuthStore } from '@/stores/auth'
 import { useMenuStore } from '@/stores/menuStore'
 import { useOrderDraftStore } from '@/stores/orderDraftStore'
@@ -81,9 +81,9 @@ describe('ReviewOrderPage', () => {
     await flushPromises()
 
     const text = wrapper.text()
-    expect(text).toContain('Your order · 2 bowls')
-    expect(text).toContain('Bowl #1 · Mine')
-    expect(text).toContain("Bowl #2 · Friend's")
+    expect(text).toContain('Your order Â· 2 bowls')
+    expect(text).toContain('Bowl #1 Â· Mine')
+    expect(text).toContain("Bowl #2 Â· Friend's")
     expect(text).toContain('Sokha Chan')
     expect(text).toContain('sokha@example.com')
     expect(text).toContain('012-345-678')

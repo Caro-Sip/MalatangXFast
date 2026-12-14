@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import type { Order, OrderStatus } from '@/types'
+import { useAuthStore } from '@/stores/auth'
 import { StaffOrderConflictError, useStaffOrdersStore } from '@/stores/staffOrdersStore'
 import { useNow } from '@/composables/useNow'
 import { nextActionFor } from '@/utils/orderStatus'
 import DefaultLayout from '@/layouts/DefaultLayout.vue'
+import SubNav, { type SubNavLink } from '@/components/SubNav.vue'
 import TabBar, { type TabItem } from '@/components/TabBar.vue'
 import SearchField from '@/components/SearchField.vue'
 import OrderQueueTable from '@/components/OrderQueueTable.vue'
@@ -13,6 +15,12 @@ import InlineAlert from '@/components/InlineAlert.vue'
 
 type QueueTabKey = 'active' | OrderStatus
 
+const ADMIN_LINKS: SubNavLink[] = [
+  { label: 'Inventory', to: '/admin/inventory' },
+  { label: 'Users', to: '/admin/users' },
+  { label: 'Order queue', to: '/staff/orders' },
+]
+
 const ACTIVE_STATUSES: ReadonlySet<OrderStatus> = new Set([
   'pending',
   'accepted',
@@ -20,6 +28,7 @@ const ACTIVE_STATUSES: ReadonlySet<OrderStatus> = new Set([
   'ready',
 ])
 
+const auth = useAuthStore()
 const staffOrders = useStaffOrdersStore()
 const { now } = useNow()
 
@@ -178,6 +187,10 @@ onUnmounted(() => {
 
 <template>
   <DefaultLayout>
+    <template v-if="auth.role === 'admin'" #sub-nav>
+      <SubNav :links="ADMIN_LINKS" />
+    </template>
+
     <main class="page">
       <header class="top">
         <div>

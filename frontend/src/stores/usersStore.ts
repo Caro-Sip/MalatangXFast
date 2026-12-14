@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import type { User, UserRole } from '@/types'
+import { ApiError, apiRequest } from '@/api/http'
 
 export class UserEmailExistsError extends Error {
   status = 409
@@ -36,127 +37,85 @@ export interface UpdateUserInput {
   password?: string
 }
 
-function createSeedUsers(): User[] {
-  return [
-    {
-      id: 1,
-      name: 'Admin User',
-      email: 'admin@malatangxfast.com',
-      phone: '012-000-001',
-      role: 'admin',
-    },
-    {
-      id: 2,
-      name: 'Kitchen Staff',
-      email: 'staff@malatangxfast.com',
-      phone: '012-000-002',
-      role: 'staff',
-    },
-    {
-      id: 3,
-      name: 'Sokha Chan',
-      email: 'sokha@example.com',
-      phone: '012-345-678',
-      role: 'customer',
-    },
-    {
-      id: 4,
-      name: 'Dara Kem',
-      email: 'dara@example.com',
-      phone: '017-987-654',
-      role: 'customer',
-    },
-  ]
+function mapUserApiError(err: unknown): never {
+  if (err instanceof ApiError && err.status === 409) {
+    if (err.code === 'email_already_registered') {
+      throw new UserEmailExistsError(err.message)
+    }
+    if (err.code === 'last_admin' || err.code === 'cannot_delete_self') {
+      throw new UserGuardError(err.message)
+    }
+  }
+  throw err
 }
 
 export const useUsersStore = defineStore('users', () => {
-  const users = ref<User[]>(createSeedUsers())
+  const users = ref<User[]>([])
   const isLoading = ref(false)
-  let nextUserId = 5
 
-  async function fetch() {
+  async function fetch(search?: string) {
     isLoading.value = true
     try {
-      // Mocked in-memory list; ready for GET /api/users wiring later.
+      const query = search?.trim() ? `?search=${encodeURIComponent(search.trim())}` : ''
+      const res = await apiRequest<{ users: User[] }>('GET', `/users${query}`)
+      users.value = res.users
     } finally {
       isLoading.value = false
     }
   }
 
   async function create(input: CreateUserInput): Promise<User> {
-    const emailNorm = input.email.trim().toLowerCase()
-    if (users.value.some((u) => u.email.toLowerCase() === emailNorm)) {
-      throw new UserEmailExistsError()
+    try {
+      const res = await apiRequest<{ user: User }>('POST', '/users', {
+        name: input.name.trim(),
+        email: input.email.trim().toLowerCase(),
+        phone: input.phone.trim(),
+        role: input.role,
+        password: input.password,
+      })
+      users.value.push(res.user)
+      return res.user
+    } catch (err: unknown) {
+      mapUserApiError(err)
     }
-
-    const created: User = {
-      id: nextUserId++,
-      name: input.name.trim(),
-      email: emailNorm,
-      phone: input.phone.trim(),
-      role: input.role,
-    }
-    users.value.push(created)
-    return created
   }
 
   async function update(id: string | number, patch: UpdateUserInput): Promise<User> {
-    const idx = users.value.findIndex((u) => String(u.id) === String(id))
-    if (idx === -1) {
-      throw new Error('User not found.')
-    }
-    const current = users.value[idx]!
+    const body: Record<string, unknown> = {}
+    if (patch.name !== undefined) body.name = patch.name.trim()
+    if (patch.email !== undefined) body.email = patch.email.trim().toLowerCase()
+    if (patch.phone !== undefined) body.phone = patch.phone.trim()
+    if (patch.role !== undefined) body.role = patch.role
+    if (patch.password) body.password = patch.password
 
-    const nextEmail =
-      patch.email !== undefined ? patch.email.trim().toLowerCase() : current.email
-    if (
-      users.value.some(
-        (u) => String(u.id) !== String(id) && u.email.toLowerCase() === nextEmail,
-      )
-    ) {
-      throw new UserEmailExistsError()
+    try {
+      const res = await apiRequest<{ user: User }>('PATCH', `/users/${id}`, body)
+      const idx = users.value.findIndex((u) => String(u.id) === String(id))
+      if (idx !== -1) users.value[idx] = res.user
+      return res.user
+    } catch (err: unknown) {
+      mapUserApiError(err)
     }
-
-    const nextRole = patch.role ?? current.role
-    if (current.role === 'admin' && nextRole !== 'admin') {
-      const adminCount = users.value.filter((u) => u.role === 'admin').length
-      if (adminCount <= 1) {
-        throw new UserGuardError('Cannot demote the last remaining admin.')
-      }
-    }
-
-    const updated: User = {
-      id: current.id,
-      name: patch.name !== undefined ? patch.name.trim() : current.name,
-      email: nextEmail,
-      phone: patch.phone !== undefined ? patch.phone.trim() : current.phone,
-      role: nextRole,
-    }
-    users.value[idx] = updated
-    return updated
   }
 
   async function remove(
     id: string | number,
     currentUserId?: string | number | null,
   ): Promise<void> {
-    if (currentUserId !== undefined && currentUserId !== null && String(id) === String(currentUserId)) {
+    if (
+      currentUserId !== undefined &&
+      currentUserId !== null &&
+      String(id) === String(currentUserId)
+    ) {
       throw new UserGuardError('You cannot delete your own account.')
     }
 
-    const target = users.value.find((u) => String(u.id) === String(id))
-    if (!target) {
-      throw new Error('User not found.')
+    try {
+      await apiRequest<void>('DELETE', `/users/${id}`)
+      users.value = users.value.filter((u) => String(u.id) !== String(id))
+    } catch (err: unknown) {
+      mapUserApiError(err)
     }
-
-    if (target.role === 'admin') {
-      const adminCount = users.value.filter((u) => u.role === 'admin').length
-      if (adminCount <= 1) {
-        throw new UserGuardError('Cannot delete the last remaining admin.')
-      }
-    }
-
-    users.value = users.value.filter((u) => String(u.id) !== String(id))
   }
 
   return {

@@ -2,6 +2,7 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import type { Broth, Ingredient, IngredientCategory, Sauce } from '@/types'
 import { fetchMenu } from '@/api/menuApi'
+import { apiRequest } from '@/api/http'
 
 const NOODLE_IDS = new Set(['wheat-noodles', 'glass-noodles'])
 const MEAT_IDS = new Set(['chicken', 'beef', 'fish-balls'])
@@ -11,21 +12,6 @@ function inferIngredientCategory(item: Ingredient): IngredientCategory {
   if (NOODLE_IDS.has(item.id)) return 'noodle'
   if (MEAT_IDS.has(item.id)) return 'meat'
   return 'veg'
-}
-
-function defaultStockFor(item: Ingredient): number {
-  if (item.stockQuantity !== undefined) return item.stockQuantity
-  if (!item.isAvailable) return 0
-  if (item.id === 'fish-balls') return 8
-  return 50
-}
-
-function defaultPortionLabel(item: Ingredient, category: IngredientCategory): string | undefined {
-  if (item.portionLabel) return item.portionLabel
-  if (category === 'broth' && 'volumeMl' in item && item.volumeMl) return `${item.volumeMl} ml`
-  if (item.portionGrams) return `${item.portionGrams} g`
-  if (category === 'sauce') return '1 scoop'
-  return undefined
 }
 
 export interface CreateIngredientInput {
@@ -63,27 +49,9 @@ export const useMenuStore = defineStore('menu', () => {
   }
 
   const allItems = computed<Ingredient[]>(() => [
-    ...broths.value.map((b) => ({
-      ...b,
-      category: 'broth' as const,
-      stockQuantity: defaultStockFor(b),
-      portionLabel: defaultPortionLabel(b, 'broth'),
-    })),
-    ...ingredients.value.map((i) => {
-      const category = inferIngredientCategory(i)
-      return {
-        ...i,
-        category,
-        stockQuantity: defaultStockFor(i),
-        portionLabel: defaultPortionLabel(i, category),
-      }
-    }),
-    ...sauces.value.map((s) => ({
-      ...s,
-      category: 'sauce' as const,
-      stockQuantity: defaultStockFor(s),
-      portionLabel: defaultPortionLabel(s, 'sauce'),
-    })),
+    ...broths.value.map((b) => ({ ...b, category: 'broth' as const })),
+    ...ingredients.value.map((i) => ({ ...i, category: inferIngredientCategory(i) })),
+    ...sauces.value.map((s) => ({ ...s, category: 'sauce' as const })),
   ])
 
   function getIngredientById(id: string): Ingredient | undefined {
@@ -99,11 +67,12 @@ export const useMenuStore = defineStore('menu', () => {
   }
 
   function slugify(name: string): string {
-    const base = name
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'item'
+    const base =
+      name
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'item'
     const existingIds = new Set(allItems.value.map((i) => i.id))
     if (!existingIds.has(base)) return base
     let counter = 2
@@ -111,75 +80,79 @@ export const useMenuStore = defineStore('menu', () => {
     return `${base}-${counter}`
   }
 
-  function pushIntoCategoryList(item: Ingredient) {
+  function upsertLocalIngredient(item: Ingredient, previousCategory?: IngredientCategory) {
+    if (previousCategory && previousCategory !== item.category) {
+      broths.value = broths.value.filter((b) => b.id !== item.id)
+      ingredients.value = ingredients.value.filter((i) => i.id !== item.id)
+      sauces.value = sauces.value.filter((s) => s.id !== item.id)
+    }
+
     if (item.category === 'broth') {
-      broths.value.push({ ...item, category: 'broth' })
+      const idx = broths.value.findIndex((b) => b.id === item.id)
+      if (idx === -1) broths.value.push({ ...item, category: 'broth' })
+      else broths.value[idx] = { ...item, category: 'broth' }
     } else if (item.category === 'sauce') {
-      sauces.value.push({ ...item, category: 'sauce' })
+      const idx = sauces.value.findIndex((s) => s.id === item.id)
+      if (idx === -1) sauces.value.push({ ...item, category: 'sauce' })
+      else sauces.value[idx] = { ...item, category: 'sauce' }
     } else {
-      ingredients.value.push(item)
+      const idx = ingredients.value.findIndex((i) => i.id === item.id)
+      if (idx === -1) ingredients.value.push(item)
+      else ingredients.value[idx] = item
     }
   }
 
-  function removeFromAllLists(id: string) {
-    broths.value = broths.value.filter((b) => b.id !== id)
-    ingredients.value = ingredients.value.filter((i) => i.id !== id)
-    sauces.value = sauces.value.filter((s) => s.id !== id)
-  }
-
   async function createIngredient(input: CreateIngredientInput): Promise<Ingredient> {
-    const created: Ingredient = {
+    const payload = {
       id: slugify(input.name),
       name: input.name.trim(),
       category: input.category,
       price: Number(input.price),
-      portionLabel: input.portionLabel?.trim() || undefined,
+      ...(input.portionLabel?.trim() ? { portionLabel: input.portionLabel.trim() } : {}),
       allergens: input.allergens,
       stockQuantity: input.stockQuantity,
       isAvailable: input.isAvailable,
     }
-    pushIntoCategoryList(created)
-    return created
+
+    const res = await apiRequest<{ ingredient: Ingredient }>('POST', '/ingredients', payload)
+    upsertLocalIngredient(res.ingredient)
+    return res.ingredient
   }
 
   async function updateIngredient(
     id: string,
     patch: Partial<Omit<Ingredient, 'id'>>,
   ): Promise<Ingredient> {
-    const current = allItems.value.find((i) => i.id === id)
-    if (!current) {
-      throw new Error(`Ingredient "${id}" not found.`)
+    const existing = allItems.value.find((i) => i.id === id)
+    const body: Record<string, unknown> = {}
+    if (patch.name !== undefined) body.name = patch.name.trim()
+    if (patch.category !== undefined) body.category = patch.category
+    if (patch.price !== undefined) body.price = Number(patch.price)
+    if (patch.portionLabel !== undefined) {
+      body.portionLabel = patch.portionLabel.trim() || null
     }
+    if (patch.allergens !== undefined) body.allergens = patch.allergens
+    if (patch.stockQuantity !== undefined) body.stockQuantity = patch.stockQuantity
+    if (patch.isAvailable !== undefined) body.isAvailable = patch.isAvailable
 
-    const nextCategory = patch.category ?? current.category ?? inferIngredientCategory(current)
-    const updated: Ingredient = {
-      ...current,
-      ...patch,
-      id,
-      category: nextCategory,
-      name: patch.name !== undefined ? patch.name.trim() : current.name,
-      portionLabel:
-        patch.portionLabel !== undefined
-          ? patch.portionLabel.trim() || undefined
-          : current.portionLabel,
-    }
-
-    if (nextCategory !== current.category) {
-      removeFromAllLists(id)
-      pushIntoCategoryList(updated)
-    } else if (nextCategory === 'broth') {
-      broths.value = broths.value.map((b) => (b.id === id ? { ...updated, category: 'broth' } : b))
-    } else if (nextCategory === 'sauce') {
-      sauces.value = sauces.value.map((s) => (s.id === id ? { ...updated, category: 'sauce' } : s))
-    } else {
-      ingredients.value = ingredients.value.map((i) => (i.id === id ? updated : i))
-    }
-
-    return updated
+    const res = await apiRequest<{ ingredient: Ingredient }>(
+      'PATCH',
+      `/ingredients/${encodeURIComponent(id)}`,
+      body,
+    )
+    upsertLocalIngredient(res.ingredient, existing?.category)
+    return res.ingredient
   }
 
   async function setAvailability(id: string, isAvailable: boolean): Promise<Ingredient> {
-    return updateIngredient(id, { isAvailable })
+    const existing = allItems.value.find((i) => i.id === id)
+    const res = await apiRequest<{ ingredient: Ingredient }>(
+      'PATCH',
+      `/ingredients/${encodeURIComponent(id)}/availability`,
+      { isAvailable },
+    )
+    upsertLocalIngredient(res.ingredient, existing?.category)
+    return res.ingredient
   }
 
   return {

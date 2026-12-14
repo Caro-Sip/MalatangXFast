@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { MAX_BOWLS, MAX_BOWL_LABEL_LENGTH, MAX_PORTIONS } from '@/constants'
-import { broths, ingredients, sauces } from '@/data/menu'
+import { broths, ingredients, sauces } from '@/test/fixtures/menu'
 import { useMenuStore } from '../menuStore'
 import { useOrderDraftStore } from '../orderDraftStore'
 

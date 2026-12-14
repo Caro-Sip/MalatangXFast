@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { broths, ingredients, sauces } from '@/data/menu'
+import { broths, ingredients, sauces } from '@/test/fixtures/menu'
 import { useMenuStore } from '@/stores/menuStore'
 import AdminInventoryPage from '../AdminInventoryPage.vue'
 
@@ -43,12 +43,12 @@ describe('AdminInventoryPage', () => {
     await flushPromises()
 
     const tabText = wrapper.find('[role="tablist"]').text()
-    expect(tabText).toContain('All· 23')
-    expect(tabText).toContain('Broth· 3')
-    expect(tabText).toContain('Noodle· 2')
-    expect(tabText).toContain('Meat· 3')
-    expect(tabText).toContain('Veg· 7')
-    expect(tabText).toContain('Sauce· 8')
+    expect(tabText).toContain('AllÂ· 23')
+    expect(tabText).toContain('BrothÂ· 3')
+    expect(tabText).toContain('NoodleÂ· 2')
+    expect(tabText).toContain('MeatÂ· 3')
+    expect(tabText).toContain('VegÂ· 7')
+    expect(tabText).toContain('SauceÂ· 8')
 
     const text = wrapper.text()
     expect(text).toContain('Low stock')

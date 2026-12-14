@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { reactive } from 'vue'
 import IngredientGrid from './IngredientGrid.vue'
-import { fixtureIngredients } from '@/data/menu'
+import { fixtureIngredients } from '@/test/fixtures/menu'
 
 const quantities = reactive<Record<string, number>>({
   chicken: 1,

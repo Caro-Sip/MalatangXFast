@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import BrothPanel from './BrothPanel.vue'
-import { fixtureBroths } from '@/data/menu'
+import { fixtureBroths } from '@/test/fixtures/menu'
 import type { SpiceLevel } from '@/types'
 
 const selectedBrothId = ref<string | null>('mala')

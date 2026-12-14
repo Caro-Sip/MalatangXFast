@@ -1,6 +1,8 @@
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
 import type { User, UserRole } from '@/types'
+import { apiRequest } from '@/api/http'
+import { clearToken, getToken, setToken } from '@/api/token'
 
 export function defaultRouteFor(role?: UserRole | null): string {
   switch (role) {
@@ -15,62 +17,9 @@ export function defaultRouteFor(role?: UserRole | null): string {
   }
 }
 
-const DEMO_USERS: Array<User & { password: string }> = [
-  {
-    id: 1,
-    name: 'Admin User',
-    email: 'admin@malatangxfast.com',
-    phone: '012-000-001',
-    role: 'admin',
-    password: 'password123',
-  },
-  {
-    id: 2,
-    name: 'Kitchen Staff',
-    email: 'staff@malatangxfast.com',
-    phone: '012-000-002',
-    role: 'staff',
-    password: 'password123',
-  },
-  {
-    id: 3,
-    name: 'Sokha Chan',
-    email: 'sokha@example.com',
-    phone: '012-345-678',
-    role: 'customer',
-    password: 'password123',
-  },
-  {
-    id: 4,
-    name: 'Dara Kem',
-    email: 'dara@example.com',
-    phone: '017-987-654',
-    role: 'customer',
-    password: 'password123',
-  },
-]
-
-function seedDemoUsersIfMissing() {
-  let existing: Array<User & { password?: string }> = []
-  try {
-    const raw = localStorage.getItem('registered_users')
-    if (raw) existing = JSON.parse(raw)
-  } catch {
-    existing = []
-  }
-
-  const emails = new Set(existing.map((u) => u.email.toLowerCase()))
-  let changed = false
-  for (const demo of DEMO_USERS) {
-    if (!emails.has(demo.email.toLowerCase())) {
-      existing.push(demo)
-      emails.add(demo.email.toLowerCase())
-      changed = true
-    }
-  }
-  if (changed) {
-    localStorage.setItem('registered_users', JSON.stringify(existing))
-  }
+interface AuthResponse {
+  token: string
+  user: User
 }
 
 export const useAuthStore = defineStore('auth', () => {
@@ -80,16 +29,24 @@ export const useAuthStore = defineStore('auth', () => {
   const role = computed<UserRole | null>(() => user.value?.role ?? null)
   const isAuthenticated = computed(() => !!user.value)
 
-  function initialize() {
+  function clearSession() {
+    clearToken()
+    user.value = null
+  }
+
+  async function initialize(): Promise<void> {
+    const token = getToken()
+    if (!token) {
+      user.value = null
+      return
+    }
+
     isInitializing.value = true
     try {
-      seedDemoUsersIfMissing()
-      const stored = localStorage.getItem('auth_user')
-      if (stored) {
-        user.value = JSON.parse(stored)
-      }
+      const res = await apiRequest<{ user: User }>('GET', '/auth/me')
+      user.value = res.user
     } catch {
-      user.value = null
+      clearSession()
     } finally {
       isInitializing.value = false
     }
@@ -100,28 +57,13 @@ export const useAuthStore = defineStore('auth', () => {
       throw new Error('Email and password are required')
     }
 
-    const usersJson = localStorage.getItem('registered_users')
-    let users: Array<User & { password?: string }> = []
-    if (usersJson) {
-      try {
-        users = JSON.parse(usersJson)
-      } catch {
-        users = []
-      }
-    }
-
-    const match = users.find((u) => u.email.toLowerCase() === email.toLowerCase())
-    if (!match) {
-      throw new Error('Email is not registered')
-    }
-    if (match.password !== password) {
-      throw new Error('Incorrect password')
-    }
-
-    const { password: _, ...userData } = match
-    user.value = userData
-    localStorage.setItem('auth_user', JSON.stringify(userData))
-    return userData
+    const res = await apiRequest<AuthResponse>('POST', '/auth/login', {
+      email: email.trim().toLowerCase(),
+      password,
+    })
+    setToken(res.token)
+    user.value = res.user
+    return res.user
   }
 
   async function register(payload: {
@@ -134,39 +76,27 @@ export const useAuthStore = defineStore('auth', () => {
       throw new Error('Invalid signup data')
     }
 
-    let users: Array<User & { password?: string }> = []
-    try {
-      const usersJson = localStorage.getItem('registered_users')
-      if (usersJson) {
-        users = JSON.parse(usersJson)
-      }
-    } catch {
-      users = []
-    }
-
-    if (users.some((u) => u.email.toLowerCase() === payload.email.toLowerCase())) {
-      throw new Error('Email already registered')
-    }
-
-    const newUser: User = {
-      id: Date.now(),
-      name: payload.name,
-      email: payload.email,
-      phone: payload.phone,
-      role: 'customer',
-    }
-
-    users.push({ ...newUser, password: payload.password })
-    localStorage.setItem('registered_users', JSON.stringify(users))
-
-    user.value = newUser
-    localStorage.setItem('auth_user', JSON.stringify(newUser))
-    return newUser
+    const res = await apiRequest<AuthResponse>('POST', '/auth/register', {
+      name: payload.name.trim(),
+      email: payload.email.trim().toLowerCase(),
+      phone: payload.phone.trim(),
+      password: payload.password,
+    })
+    setToken(res.token)
+    user.value = res.user
+    return res.user
   }
 
-  function logout() {
-    user.value = null
-    localStorage.removeItem('auth_user')
+  async function logout(): Promise<void> {
+    try {
+      if (getToken()) {
+        await apiRequest<void>('POST', '/auth/logout', {})
+      }
+    } catch {
+      // Ignore network/401 errors while logging out client-side
+    } finally {
+      clearSession()
+    }
   }
 
   return {
@@ -174,6 +104,7 @@ export const useAuthStore = defineStore('auth', () => {
     isInitializing,
     role,
     isAuthenticated,
+    clearSession,
     initialize,
     login,
     register,

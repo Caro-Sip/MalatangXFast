@@ -1,5 +1,20 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { defaultRouteFor, useAuthStore } from '@/stores/auth'
 import BaseButton from '@/components/BaseButton.vue'
+
+const auth = useAuthStore()
+
+const ctaTarget = computed(() => {
+  if (!auth.isAuthenticated) return '/login?redirect=/build'
+  return defaultRouteFor(auth.role)
+})
+
+const ctaLabel = computed(() => {
+  if (auth.role === 'staff') return 'Open order queue'
+  if (auth.role === 'admin') return 'Manage inventory'
+  return 'make your own now!'
+})
 </script>
 
 <template>
@@ -11,7 +26,7 @@ import BaseButton from '@/components/BaseButton.vue'
           <p class="hero-subtitle">Packed with Flavour!</p>
           <p class="hero-desc">Fresh ingredients, bold flavors.</p>
         </div>
-        <BaseButton to="/build" class="hero-btn">make your own now!</BaseButton>
+        <BaseButton :to="ctaTarget" class="hero-btn">{{ ctaLabel }}</BaseButton>
       </div>
     </div>
   </section>

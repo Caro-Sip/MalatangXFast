@@ -3,7 +3,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Order } from '@/types'
-import { broths, ingredients, sauces } from '@/data/menu'
+import { broths, ingredients, sauces } from '@/test/fixtures/menu'
 import { useAuthStore } from '@/stores/auth'
 import { useMenuStore } from '@/stores/menuStore'
 import { useOrderDraftStore } from '@/stores/orderDraftStore'
@@ -169,8 +169,8 @@ describe('OrderStatusPage', () => {
     expect(text).toContain('Your order is at the counter')
     expect(text).toContain('Pending')
     expect(text).toContain('2 bowls')
-    expect(text).toContain('Bowl #1 · Mine')
-    expect(text).toContain("Bowl #2 · Friend's")
+    expect(text).toContain('Bowl #1 Â· Mine')
+    expect(text).toContain("Bowl #2 Â· Friend's")
     expect(text).toContain('Selected allergens: peanut, sesame, soy, wheat')
     expect(text).toContain('Total due at pickup')
     expect(text).toContain('$4.80')
@@ -195,7 +195,7 @@ describe('OrderStatusPage', () => {
     await flushPromises()
 
     const text = wrapper.text()
-    expect(text).toContain('Declined · Order #1048')
+    expect(text).toContain('Declined Â· Order #1048')
     expect(text).toContain("We can't make this bowl today.")
     expect(text).toContain('Chicken sold out right before prep.')
     expect(text).toContain('Amount payable for #1048: $0.00')

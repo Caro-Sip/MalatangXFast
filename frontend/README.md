@@ -123,11 +123,10 @@ flowchart TB
         DraftStore["useOrderDraftStore (bowls[], activeBowlIndex, cutlery, computed totals/allergens, toCreateOrderPayload)"]
     end
 
-    subgraph Data["Data & Mock API Layer (Currently Decoupled)"]
-        MenuApi["api/menuApi.ts (fetchMenu · 300ms mock)"]
-        MenuData["data/menu.ts (Cambodia local pricing)"]
-        LocalStorage["Browser localStorage (auth_user, registered_users)"]
-        FutureAPI["Future Backend API (Express + Prisma · backend branch)"]
+    subgraph Data["API Client & Backend"]
+        HttpApi["api/http.ts · api/token.ts · api/menuApi.ts"]
+        LocalStorage["Browser localStorage (auth_token)"]
+        BackendAPI["NestJS + Prisma API (backend/ -> PostgreSQL)"]
     end
 
     Router --> HomeView
@@ -154,13 +153,10 @@ flowchart TB
     BuildBowlPage --> DraftStore
 
     DraftStore --> MenuStore
-    MenuStore --> MenuApi
-    MenuApi --> MenuData
+    MenuStore --> HttpApi
+    AuthStore --> HttpApi
     AuthStore --> LocalStorage
-
-    MenuApi -. "planned HTTP integration" .-> FutureAPI
-    AuthStore -. "planned JWT auth" .-> FutureAPI
-    DraftStore -. "planned POST /api/orders" .-> FutureAPI
+    HttpApi -->|"REST/JSON + Bearer JWT"| BackendAPI
 ```
 
 ## Architecture Conventions
@@ -171,10 +167,10 @@ flowchart TB
 
 ## Backend Integration Status
 
-The frontend is **currently decoupled** from the backend API:
-- `src/api/menuApi.ts` returns local fixture data from `src/data/menu.ts` after a simulated 300ms delay.
-- `src/stores/auth.ts` persists users and sessions in browser `localStorage` (`registered_users` / `auth_user`).
-- No HTTP calls to `POST /api/orders` are wired yet, though `CreateOrderPayload` in `src/types.ts` and `toCreateOrderPayload()` in `src/stores/orderDraftStore.ts` already match the multi-bowl contract documented in [ADR-0001](../docs/adr/0001-multi-bowl-orders.md) and [ADR-0002](../docs/adr/0002-backend-first-rollout-with-frontend-todos.md).
+The frontend is **integrated** with the NestJS + Prisma backend (`VITE_API_URL`, defaulting to `http://localhost:3000/api` — see `frontend/.env.example`):
+- `src/api/http.ts` sends `Authorization: Bearer <jwt>` from `localStorage` (`auth_token`) and handles `401` redirects.
+- `src/stores/auth.ts`, `menuStore.ts`, `ordersStore.ts`, `staffOrdersStore.ts`, and `usersStore.ts` call the live NestJS REST endpoints.
+- Demo accounts are seeded on the database side via `npm --prefix backend run db:seed` (`admin@malatangxfast.com`, `staff@malatangxfast.com`, `sokha@example.com`, `dara@example.com` — password `password123`, dev only).
 
 ## Recommended IDE & Browser Setup
 
