@@ -5,6 +5,7 @@ export interface Option {
   value: string
   label: string
   disabled?: boolean
+  icon?: string
 }
 
 defineProps<{
@@ -27,6 +28,7 @@ defineEmits<{ 'update:modelValue': [value: string] }>()
         :name="name"
         :value="option.value"
         :label="option.label"
+        :icon="option.icon"
         :checked="option.value === modelValue"
         :disabled="option.disabled"
         @select="$emit('update:modelValue', option.value)"

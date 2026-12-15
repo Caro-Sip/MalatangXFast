@@ -15,6 +15,7 @@ interface SeedIngredient {
   allergens: string[]
   stockQuantity: number
   isAvailable: boolean
+  imageUrl?: string
 }
 
 const seedIngredients: SeedIngredient[] = [
@@ -53,6 +54,7 @@ async function main() {
 
   // 1. Seed ingredients (idempotent upsert)
   for (const item of seedIngredients) {
+    const imageUrl = item.imageUrl ?? `/icons/${item.id}.webp`
     await prisma.ingredient.upsert({
       where: { id: item.id },
       update: {
@@ -65,6 +67,7 @@ async function main() {
         allergens: item.allergens,
         stockQuantity: item.stockQuantity,
         isAvailable: item.isAvailable,
+        imageUrl,
       },
       create: {
         id: item.id,
@@ -77,6 +80,7 @@ async function main() {
         allergens: item.allergens,
         stockQuantity: item.stockQuantity,
         isAvailable: item.isAvailable,
+        imageUrl,
       },
     })
   }

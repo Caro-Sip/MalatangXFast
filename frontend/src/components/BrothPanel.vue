@@ -23,6 +23,7 @@ const brothOptions = computed(() =>
     value: b.id,
     label: `${b.name} · ${formatPrice(b.price)}`,
     disabled: !b.isAvailable,
+    icon: b.imageUrl,
   })),
 )
 

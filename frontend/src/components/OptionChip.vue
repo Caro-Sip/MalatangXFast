@@ -5,6 +5,7 @@ defineProps<{
   label: string
   checked: boolean
   disabled?: boolean
+  icon?: string
 }>()
 
 defineEmits<{ select: [] }>()
@@ -21,7 +22,8 @@ defineEmits<{ select: [] }>()
       :disabled="disabled"
       @change="$emit('select')"
     />
-    <span v-if="checked" class="dot" aria-hidden="true"></span>
+    <img v-if="icon" class="icon" :src="icon" alt="" />
+    <span v-else-if="checked" class="dot" aria-hidden="true"></span>
     <span>{{ label }}</span>
   </label>
 </template>
@@ -70,6 +72,13 @@ defineEmits<{ select: [] }>()
   height: 0.5rem;
   border-radius: 50%;
   background: currentColor;
+}
+
+.icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 </style>
 

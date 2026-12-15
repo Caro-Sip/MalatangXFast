@@ -9,21 +9,25 @@ defineEmits<{ increment: []; decrement: [] }>()
 </script>
 
 <template>
-  <div class="sauce" :class="{ 'sold-out': !sauce.isAvailable }">
-    <p class="title">
-      <span class="name">{{ sauce.name }}</span>
-      <span class="price"> · {{ formatPrice(sauce.price) }}</span>
-    </p>
+  <div class="sauce" :class="{ 'sold-out': !sauce.isAvailable, 'has-photo': Boolean(sauce.imageUrl) }">
+    <img v-if="sauce.imageUrl" class="photo" :src="sauce.imageUrl" alt="" />
 
-    <AllergenLabel :allergens="sauce.allergens" />
-    <p v-if="!sauce.isAvailable" class="sold-out-text">Sold out</p>
+    <div class="body">
+      <p class="title">
+        <span class="name">{{ sauce.name }}</span>
+        <span class="price"> · {{ formatPrice(sauce.price) }}</span>
+      </p>
 
-    <QuantityStepper
-      :quantity="quantity"
-      :disabled="!sauce.isAvailable"
-      @increment="$emit('increment')"
-      @decrement="$emit('decrement')"
-    />
+      <AllergenLabel :allergens="sauce.allergens" />
+      <p v-if="!sauce.isAvailable" class="sold-out-text">Sold out</p>
+
+      <QuantityStepper
+        :quantity="quantity"
+        :disabled="!sauce.isAvailable"
+        @increment="$emit('increment')"
+        @decrement="$emit('decrement')"
+      />
+    </div>
   </div>
 </template>
 
@@ -32,6 +36,27 @@ defineEmits<{ increment: []; decrement: [] }>()
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
+}
+
+.sauce.has-photo {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.65rem;
+  align-items: start;
+}
+
+.photo {
+  width: 2.75rem;
+  height: 2.75rem;
+  object-fit: contain;
+  border-radius: 0.375rem;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
 }
 
 .sold-out {
@@ -60,4 +85,3 @@ defineEmits<{ increment: []; decrement: [] }>()
   color: var(--color-border-strong, #767676);
 }
 </style>
-
