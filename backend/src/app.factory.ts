@@ -12,9 +12,16 @@ export async function createNestApp() {
   const expressApp = app.getHttpAdapter().getInstance() as Express
   expressApp.set('trust proxy', 1)
 
+  const allowedOrigins = (
+    process.env.CORS_ORIGIN ?? 'http://localhost:5173,http://127.0.0.1:5173'
+  )
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean)
+
   app.use(helmet())
   app.enableCors({
-    origin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
+    origin: allowedOrigins.length === 1 ? allowedOrigins[0] : allowedOrigins,
     credentials: true,
   })
 
