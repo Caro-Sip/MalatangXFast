@@ -1,5 +1,5 @@
 import 'dotenv/config'
-import bcrypt from 'bcryptjs'
+import * as argon2 from 'argon2'
 import { PrismaClient, IngredientCategory, OrderStatus, SpiceLevel, UserRole } from '@prisma/client'
 
 const prisma = new PrismaClient()
@@ -86,7 +86,7 @@ async function main() {
   }
 
   // 2. Seed demo users (admin, staff, customers)
-  const defaultPasswordHash = await bcrypt.hash('password123', 10)
+  const defaultPasswordHash = await argon2.hash('password123')
 
   const demoUsers: Array<{ name: string; email: string; phone: string; role: UserRole }> = [
     { name: 'Admin User', email: 'admin@malatangxfast.com', phone: '012-000-001', role: 'admin' },
@@ -99,7 +99,7 @@ async function main() {
   for (const u of demoUsers) {
     const user = await prisma.user.upsert({
       where: { email: u.email },
-      update: { name: u.name, phone: u.phone, role: u.role },
+      update: { name: u.name, phone: u.phone, role: u.role, passwordHash: defaultPasswordHash },
       create: {
         name: u.name,
         email: u.email,

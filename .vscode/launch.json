@@ -31,6 +31,18 @@
       "request": "launch",
       "command": "npm run dev",
       "cwd": "${workspaceFolder}/backend"
+    },
+    {
+      "name": "Backend: Prisma Studio (In VS Code)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run db:studio -- --browser none",
+      "cwd": "${workspaceFolder}/backend",
+      "serverReadyAction": {
+        "pattern": "http://localhost:([0-9]+)",
+        "uriFormat": "http://localhost:%s",
+        "action": "openSimpleBrowser"
+      }
     }
   ]
 }

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import bcrypt from 'bcryptjs'
+import * as argon2 from 'argon2'
 import { PrismaService } from '../prisma/prisma.service'
 import { AppError } from '../common/errors'
 import { serializeUser } from '../common/serializers'
@@ -32,7 +32,7 @@ export class UsersService {
       throw new AppError(409, 'email_already_registered', 'Email already registered.')
     }
 
-    const passwordHash = await bcrypt.hash(input.password, 10)
+    const passwordHash = await argon2.hash(input.password)
     const created = await this.prisma.user.create({
       data: {
         name: input.name.trim(),
@@ -70,7 +70,7 @@ export class UsersService {
         }
       }
 
-      const passwordHash = input.password ? await bcrypt.hash(input.password, 10) : undefined
+      const passwordHash = input.password ? await argon2.hash(input.password) : undefined
 
       return tx.user.update({
         where: { id: targetId },

@@ -5,12 +5,12 @@ import { Test } from '@nestjs/testing'
 import { ValidationPipe, type INestApplication } from '@nestjs/common'
 import type { Express } from 'express'
 import helmet from 'helmet'
-import bcrypt from 'bcryptjs'
+import * as argon2 from 'argon2'
 import { AppModule } from '../app.module'
 import { AllExceptionsFilter } from '../common/filters/all-exceptions.filter'
 import { PrismaService } from '../prisma/prisma.service'
 
-function createMockPrisma() {
+async function createMockPrisma() {
   const users: Array<{
     id: number
     name: string
@@ -23,7 +23,7 @@ function createMockPrisma() {
     updatedAt: Date
   }> = []
 
-  const hash = bcrypt.hashSync('password123', 4)
+  const hash = await argon2.hash('password123')
   users.push(
     {
       id: 1,
@@ -134,7 +134,7 @@ describe('NestJS Week 9 Security Controls', () => {
       imports: [AppModule],
     })
       .overrideProvider(PrismaService)
-      .useValue(createMockPrisma())
+      .useValue(await createMockPrisma())
       .compile()
 
     app = moduleRef.createNestApplication()

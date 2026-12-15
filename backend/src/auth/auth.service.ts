@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
-import bcrypt from 'bcryptjs'
+import * as argon2 from 'argon2'
 import { PrismaService } from '../prisma/prisma.service'
 import { AppError } from '../common/errors'
 import { serializeUser } from '../common/serializers'
@@ -38,7 +38,7 @@ export class AuthService {
       throw new AppError(409, 'email_already_registered', 'Email already registered.')
     }
 
-    const passwordHash = await bcrypt.hash(input.password, 10)
+    const passwordHash = await argon2.hash(input.password)
     const user = await this.prisma.user.create({
       data: {
         name: input.name.trim(),
@@ -61,7 +61,7 @@ export class AuthService {
       throw new AppError(401, 'invalid_credentials', 'Email or password is incorrect.')
     }
 
-    const valid = await bcrypt.compare(password, user.passwordHash)
+    const valid = await argon2.verify(user.passwordHash, password)
     if (!valid) {
       throw new AppError(401, 'invalid_credentials', 'Email or password is incorrect.')
     }

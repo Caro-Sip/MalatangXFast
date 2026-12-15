@@ -26,9 +26,21 @@ Error responses follow the shape:
 
 | Method | Path | Auth | Description | Status Codes |
 | --- | --- | --- | --- | --- |
-| `POST` | `/api/auth/register` | Public | Register a new `customer` account (`name`, `email`, `phone`, `password` min 8 chars) | `201`, `400`, `409` (`email_already_registered`) |
-| `POST` | `/api/auth/login` | Public | Authenticate with `email` and `password`; returns `{ token, user }` | `200`, `400`, `401` (`invalid_credentials`) |
-| `GET` | `/api/auth/me` | Authenticated | Return the currently authenticated user | `200`, `401` |
+| `POST` | `/api/auth/register` | Public (rate-limited: 5 req/min) | Register a new `customer` account (`name`, `email`, `phone`, `password` min 8 chars; `role` rejected with `400`) | `201`, `400`, `409` (`email_already_registered`), `429` (`too_many_requests`) |
+| `POST` | `/api/auth/login` | Public (rate-limited: 5 req/min) | Authenticate with `email` and `password` (argon2); returns `{ token, user }` | `200`, `400`, `401` (`invalid_credentials`), `429` (`too_many_requests`) |
+| `GET` | `/api/auth/me` | Any authenticated user | Return the currently authenticated user | `200`, `401` |
+| `POST` | `/api/auth/logout` | Any authenticated user | Increment `tokenVersion` on the server to invalidate existing JWTs | `204`, `401` |
+
+### Auth, Role & `403 Forbidden` Rules
+
+- **Public (no JWT):** `GET /api/health`, `GET /api/menu`, `GET /api/ingredients`, `GET /api/ingredients/:id`, `POST /api/auth/register`, `POST /api/auth/login`.
+- **Authenticated (`401` if missing/invalid/revoked JWT):** `GET /api/auth/me`, `POST /api/auth/logout`, and all `/api/orders*`, `/api/users*`, and `/api/ingredients*` write endpoints.
+- **Role & ownership enforced (`403 forbidden` when wrong role or non-owner):**
+  - `POST /api/orders`, `GET /api/orders/latest` → `customer` only (`403` for `staff` or `admin`).
+  - `GET /api/orders/:id` → `customer` (own orders only — returns **`403 forbidden`** when a customer requests another customer's order), `staff`, or `admin`.
+  - `GET /api/orders`, `PATCH /api/orders/:id/status`, `POST /api/orders/:id/decline` → `staff` or `admin` only (`403` for `customer`).
+  - `POST /api/ingredients`, `PATCH /api/ingredients/:id`, `PATCH /api/ingredients/:id/availability` → `admin` only (`403` for `customer` or `staff`).
+  - `GET /api/users`, `POST /api/users`, `PATCH /api/users/:id`, `DELETE /api/users/:id` → `admin` only (`403` for `customer` or `staff`).
 
 ---
 
